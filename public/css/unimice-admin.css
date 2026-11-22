@@ -81,3 +81,58 @@ form.unimice-events-filter .grid.grid-cols-12 {
 form.unimice-events-filter .grid.grid-cols-12 > [class*="col-span-"] {
     grid-column: span 1 / span 1;
 }
+
+/* Верхняя панель навигации (вместо левого сайдбара). Стиль от
+   Вовиной ветки, перенесён из инлайн-CSS по правилам проекта. */
+.layout-topbar {
+    border-bottom: 1px solid var(--ms-border-color, #e5e7eb);
+    background: var(--ms-bg-color, #ffffff);
+}
+
+.layout-topbar .menu--horizontal {
+    gap: 0.5rem;
+}
+
+.layout-topbar .menu-item {
+    padding: 0.625rem 1rem;
+    border-radius: 0.5rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.layout-topbar .menu-item:hover {
+    background-color: var(--ms-primary-100, #ede9fe);
+    color: var(--ms-primary-700, #6d28d9);
+}
+
+.layout-topbar .menu-item.active {
+    background-color: var(--ms-primary-500, #8b5cf6);
+    color: white;
+}
+
+.layout-topbar .menu-item.active:hover {
+    background-color: var(--ms-primary-600, #7c3aed);
+    color: white;
+}
+
+.layout-topbar .menu-logo {
+    padding: 0.5rem 1rem;
+}
+
+.layout-topbar .menu-actions {
+    gap: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .layout-topbar .menu--horizontal {
+        flex-wrap: wrap;
+    }
+}
+
+/* Основной контент без отступа слева от сайдбара */
+.layout-main {
+    margin-left: 0 !important;
+}
+
+.layout-page {
+    padding: 1.5rem;
+}
