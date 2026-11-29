@@ -127,6 +127,9 @@ final class EventsPage extends Page
         ], justifyAlign: 'between');
 
         $components[] = TableBuilder::make()
+            // вся строка кликабельна: ссылка названия растянута на tr
+            // через CSS (unimice-clickable-rows), без собственного JS
+            ->customAttributes(['class' => 'unimice-clickable-rows'])
             ->items($pageRows)
             ->fields([
                 Text::make('ID', 'id'),
@@ -134,7 +137,7 @@ final class EventsPage extends Page
                     ->changePreview(static fn (string $title, $field) => Link::make(
                         $field->getData()?->toArray()['detailUrl'] ?? '#',
                         $title,
-                    )),
+                    )->class('unimice-row-link')),
                 Text::make('Статус', 'status')
                     ->badge(static fn ($value, $field) => EventStatusColor::byId(
                         (int) ($field->getData()?->toArray()['statusId'] ?? 0),

@@ -241,9 +241,12 @@ final class EventsPageTest extends TestCase
             ->get('/admin/page/events-page');
 
         $response->assertOk();
-        // название заявки — ссылка на карточку (id из fakeEvent)
+        // название заявки — ссылка на карточку (id из fakeEvent),
+        // строка целиком кликабельна через растянутую ссылку
         $response->assertSee('event-detail?id=1', escape: false);
         $response->assertSee('Конференция в Москве');
+        $response->assertSee('unimice-clickable-rows', escape: false);
+        $response->assertSee('unimice-row-link', escape: false);
     }
 
     public function test_filter_params_are_passed_to_api_and_search_is_local(): void

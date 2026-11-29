@@ -39,3 +39,25 @@
     margin-top: 0.5rem;
     margin-bottom: 1rem;
 }
+
+/* Заявки: вся строка таблицы кликабельна (ссылка названия растянута
+   на всю tr), при наведении строка подсвечивается фиолетовым тоном. */
+.unimice-clickable-rows tbody tr {
+    position: relative;
+}
+
+.unimice-clickable-rows tbody tr:hover {
+    background: rgba(124, 58, 237, 0.08);
+    cursor: pointer;
+}
+
+.unimice-clickable-rows .unimice-row-link {
+    position: static;
+    font-weight: 500;
+}
+
+.unimice-clickable-rows .unimice-row-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
