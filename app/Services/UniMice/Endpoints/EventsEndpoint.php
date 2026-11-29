@@ -39,7 +39,7 @@ final class EventsEndpoint
         'clientIds',
         'clientLegalEntityIds',
         'agencyManagerIds',
-        'agencyObserverId',
+        'agencyObserverIds',
     ];
 
     public function __construct(

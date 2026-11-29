@@ -281,7 +281,7 @@ final class EventsPageTest extends TestCase
 
         $response = $this
             ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
-            ->get('/admin/page/events-page?category=3&city=6&date_from=2026-10-01&date_to=2026-12-31&q=Конференция');
+            ->get('/admin/page/events-page?category=3&city=6&date_from=2026-10-01&date_to=2026-12-31&initiator=687&aobserver=690&client=5&legal_entity=7&manager=690');
 
         $response->assertOk();
 
@@ -291,16 +291,34 @@ final class EventsPageTest extends TestCase
 
             return ($data['categoryIds'] ?? null) === '[3]'
                 && ($data['cityIds'] ?? null) === '[6]'
+                && ($data['clientIds'] ?? null) === '[5]'
+                && ($data['clientLegalEntityIds'] ?? null) === '[7]'
+                && ($data['agencyManagerIds'] ?? null) === '[690]'
+                && ($data['clientInitiatorIds'] ?? null) === '[687]'
+                && ($data['agencyObserverIds'] ?? null) === '[690]'
                 && ($data['startDate'] ?? null) === '2026-10-01'
                 && ($data['finishDate'] ?? null) === '2026-12-31';
         });
 
-        // поисковая строка в API не уходит, фильтрует список локально
-        $response->assertSee('Конференция в Москве');
-        $response->assertDontSee('Семинар по офтальмологии');
-        // панель фильтров и выгрузка на месте
-        $response->assertSee('Поиск');
-        $response->assertSee('Применить');
+        // все двенадцать полей панели фильтров на месте, кнопка — «Найти»
+        foreach ([
+            'Дата начала заявки',
+            'Дата завершения заявки',
+            'Статусы заявки',
+            'Город',
+            'Инициаторы клиента',
+            'Наблюдатели клиента',
+            'Категория заявки',
+            'Типы мероприятий',
+            'Менеджеры агентства',
+            'Наблюдатели агентства',
+            'Клиент',
+            'Юр. лица клиента',
+        ] as $label) {
+            $response->assertSee($label);
+        }
+        $response->assertSee('Найти');
+        $response->assertSee('unimice-events-filter', escape: false);
         $response->assertSee('Скачать XLSX');
         $response->assertSee('admin/events/export', escape: false);
     }

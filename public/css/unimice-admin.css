@@ -61,3 +61,23 @@
     position: absolute;
     inset: 0;
 }
+
+/* Заявки: панель фильтров — кнопка «Найти» прижата к правому краю,
+   как в оригинале на Appsmith. Обёртка кнопок формы MoonShine
+   рендерится как flex с justify-start — переопределяем только
+   внутри формы фильтров. */
+form.unimice-events-filter .flex.justify-start:has([type="submit"]) {
+    justify-content: flex-end;
+}
+
+/* Панель фильтров: сетка 4 колонки на любом экране (в оригинале
+   на Appsmith колонки не схлопываются). MoonShine ставит
+   col-span-12 с переходом на 3 лишь от xl — переопределяем. */
+form.unimice-events-filter .grid.grid-cols-12 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+form.unimice-events-filter .grid.grid-cols-12 > [class*="col-span-"] {
+    grid-column: span 1 / span 1;
+}

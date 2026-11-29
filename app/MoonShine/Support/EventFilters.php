@@ -8,9 +8,9 @@ use App\Services\UniMice\Dto\EventDto;
 use Illuminate\Http\Request;
 
 /**
- * Фильтры списка заявок, как в оригинале на Appsmith: статусы (чипы),
- * категория, город, клиент, менеджер агентства, период мероприятия и
- * текстовый поиск.
+ * Фильтры списка заявок, как в оригинале на Appsmith: период заявки,
+ * статусы, город, инициаторы/наблюдатели клиента, категория, типы
+ * мероприятий, менеджеры/наблюдатели агентства, клиент и его юрлица.
  *
  * Состояние живёт в GET-параметрах. Справочные фильтры уходят в API
  * платформы; текстовый поиск накладывается на полученную выборку
@@ -30,7 +30,11 @@ final class EventFilters
         public readonly ?int $categoryId,
         public readonly ?int $cityId,
         public readonly ?int $clientId,
+        public readonly ?int $legalEntityId,
         public readonly ?int $managerId,
+        public readonly ?int $initiatorId,
+        public readonly ?int $clientObserverId,
+        public readonly ?int $agencyObserverId,
         public readonly ?string $dateFrom,
         public readonly ?string $dateTo,
     ) {}
@@ -54,7 +58,11 @@ final class EventFilters
             categoryId: self::positiveInt($request->query('category')),
             cityId: self::positiveInt($request->query('city')),
             clientId: self::positiveInt($request->query('client')),
+            legalEntityId: self::positiveInt($request->query('legal_entity')),
             managerId: self::positiveInt($request->query('manager')),
+            initiatorId: self::positiveInt($request->query('initiator')),
+            clientObserverId: self::positiveInt($request->query('cobserver')),
+            agencyObserverId: self::positiveInt($request->query('aobserver')),
             dateFrom: self::date($request->query('date_from')),
             dateTo: self::date($request->query('date_to')),
         );
@@ -79,7 +87,16 @@ final class EventFilters
             $filters['typeIds'] = $this->typeIds;
         }
 
-        foreach (['categoryIds' => $this->categoryId, 'cityIds' => $this->cityId, 'clientIds' => $this->clientId, 'agencyManagerIds' => $this->managerId] as $param => $id) {
+        foreach ([
+            'categoryIds' => $this->categoryId,
+            'cityIds' => $this->cityId,
+            'clientIds' => $this->clientId,
+            'clientLegalEntityIds' => $this->legalEntityId,
+            'agencyManagerIds' => $this->managerId,
+            'clientInitiatorIds' => $this->initiatorId,
+            'clientObserverIds' => $this->clientObserverId,
+            'agencyObserverIds' => $this->agencyObserverId,
+        ] as $param => $id) {
             if ($id !== null) {
                 $filters[$param] = $id;
             }
@@ -120,11 +137,14 @@ final class EventFilters
     {
         return $this->statusIds !== []
             || $this->typeIds !== []
-            || $this->q !== ''
             || $this->categoryId !== null
             || $this->cityId !== null
             || $this->clientId !== null
+            || $this->legalEntityId !== null
             || $this->managerId !== null
+            || $this->initiatorId !== null
+            || $this->clientObserverId !== null
+            || $this->agencyObserverId !== null
             || $this->dateFrom !== null
             || $this->dateTo !== null;
     }
@@ -142,7 +162,19 @@ final class EventFilters
             $params['type'] = $this->typeIds;
         }
 
-        foreach (['q' => $this->q, 'category' => $this->categoryId, 'city' => $this->cityId, 'client' => $this->clientId, 'manager' => $this->managerId, 'date_from' => $this->dateFrom, 'date_to' => $this->dateTo] as $key => $value) {
+        foreach ([
+            'q' => $this->q,
+            'category' => $this->categoryId,
+            'city' => $this->cityId,
+            'client' => $this->clientId,
+            'legal_entity' => $this->legalEntityId,
+            'manager' => $this->managerId,
+            'initiator' => $this->initiatorId,
+            'cobserver' => $this->clientObserverId,
+            'aobserver' => $this->agencyObserverId,
+            'date_from' => $this->dateFrom,
+            'date_to' => $this->dateTo,
+        ] as $key => $value) {
             if ($value !== null && $value !== '') {
                 $params[$key] = $value;
             }

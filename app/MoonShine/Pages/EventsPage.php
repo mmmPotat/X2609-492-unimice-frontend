@@ -10,10 +10,12 @@ use App\MoonShine\Support\EventStatusColor;
 use App\MoonShine\Support\PagePaginator;
 use App\Services\UniMice\Dto\CityDto;
 use App\Services\UniMice\Dto\ClientDto;
+use App\Services\UniMice\Dto\ClientLegalEntityDto;
 use App\Services\UniMice\Dto\EventCategoryDto;
 use App\Services\UniMice\Dto\EventStatusDto;
 use App\Services\UniMice\Dto\EventTypeDto;
 use App\Services\UniMice\Dto\UserDto;
+use App\Services\UniMice\Endpoints\ClientsEndpoint;
 use App\Services\UniMice\Endpoints\EventsEndpoint;
 use App\Services\UniMice\Endpoints\UsersEndpoint;
 use App\Services\UniMice\UniMiceApiException;
@@ -39,12 +41,12 @@ use Throwable;
  * Список заявок на мероприятия — данные напрямую из API UniMICE,
  * без промежуточного хранения в локальной БД.
  *
- * Фильтры — как в оригинале на Appsmith: статусы чипами, плюс панель
- * с поиском, категорией, городом, клиентом, менеджером агентства и
- * периодом мероприятия. Состояние — в GET-параметрах, справочные
- * фильтры уходят в API (см. EventFilters), текстовый поиск
- * накладывается локально. Пагинация клиентская: API /events отдаёт
- * выборку одним ответом, страницы нарезаем сами (?page=, по 15).
+ * Фильтры — как в оригинале на Appsmith: панель из двенадцати полей
+ * (период заявки, статусы, город, инициаторы/наблюдатели клиента,
+ * категория, типы мероприятий, менеджеры/наблюдатели агентства,
+ * клиент и его юрлица). Состояние — в GET-параметрах, фильтры
+ * уходят в API (см. EventFilters). Пагинация клиентская: API /events
+ * отдаёт выборку одним ответом, страницы нарезаем сами (?page=, по 15).
  *
  * Есть выгрузка текущего набора в XLSX (та же фильтрация).
  */
@@ -150,51 +152,31 @@ final class EventsPage extends Page
     }
 
     /**
-     * Панель фильтров (GET-форма): поиск, категория, город, клиент,
-     * менеджер, период. Отправка — обычный GET, состояние в query string.
+     * Панель фильтров (GET-форма) — точь-в-точь как в оригинале
+     * на Appsmith: сетка 4×3 из двенадцати полей, кнопка «Найти».
+     * Отправка — обычный GET, состояние в query string. Категория
+     * обязательна (так же, как в оригинале).
      */
     private function filterForm(EventFilters $filters): FormBuilder
     {
+        $userOptions = $this->managerOptions();
+
         return FormBuilder::make()
             ->action(request()->url())
             ->method(FormMethod::GET)
+            ->customAttributes(['class' => 'unimice-events-filter'])
             ->fields([
                 Grid::make([
                     Column::make([
-                        Text::make('Поиск', 'q')
-                            ->placeholder('Номер, название, юрлицо, инициатор или площадка'),
-                    ], colSpan: 4),
-                    Column::make([
-                        Select::make('Тип мероприятия', 'type')
-                            ->options($this->typeOptions())
-                            ->multiple()
-                            ->searchable()
-                            ->placeholder('Все'),
-                    ], colSpan: 2),
-                    Column::make([
-                        Select::make('Статус', 'status')
-                            ->options($this->statusOptions())
-                            ->multiple()
-                            ->searchable()
-                            ->placeholder('Все'),
-                    ], colSpan: 2),
-                    Column::make([
-                        SafeDate::make('Период с', 'date_from')->format('Y-m-d'),
-                    ], colSpan: 2),
-                    Column::make([
-                        SafeDate::make('Период по', 'date_to')->format('Y-m-d'),
-                    ], colSpan: 2),
-                ]),
-                Grid::make([
-                    Column::make([
-                        Select::make('Клиент', 'client')
-                            ->options($this->clientOptions())
-                            ->searchable()
-                            ->placeholder('Все'),
+                        SafeDate::make('Дата начала заявки', 'date_from')->format('Y-m-d'),
                     ], colSpan: 3),
                     Column::make([
-                        Select::make('Категория', 'category')
-                            ->options($this->categoryOptions())
+                        SafeDate::make('Дата завершения заявки', 'date_to')->format('Y-m-d'),
+                    ], colSpan: 3),
+                    Column::make([
+                        Select::make('Статусы заявки', 'status')
+                            ->options($this->statusOptions())
+                            ->multiple()
                             ->searchable()
                             ->placeholder('Все'),
                     ], colSpan: 3),
@@ -205,26 +187,77 @@ final class EventsPage extends Page
                             ->searchable()
                             ->placeholder('Все'),
                     ], colSpan: 3),
+                ]),
+                Grid::make([
                     Column::make([
-                        Select::make('Менеджер агентства', 'manager')
-                            ->options($this->managerOptions())
+                        Select::make('Инициаторы клиента', 'initiator')
+                            ->options($userOptions)
+                            ->searchable()
+                            ->placeholder('Все'),
+                    ], colSpan: 3),
+                    Column::make([
+                        Select::make('Наблюдатели клиента', 'cobserver')
+                            ->options($userOptions)
+                            ->searchable()
+                            ->placeholder('Все'),
+                    ], colSpan: 3),
+                    Column::make([
+                        Select::make('Категория заявки', 'category')
+                            ->options($this->categoryOptions())
+                            ->searchable()
+                            ->placeholder('Все')
+                            ->required(),
+                    ], colSpan: 3),
+                    Column::make([
+                        Select::make('Типы мероприятий', 'type')
+                            ->options($this->typeOptions())
+                            ->multiple()
+                            ->searchable()
+                            ->placeholder('Все'),
+                    ], colSpan: 3),
+                ]),
+                Grid::make([
+                    Column::make([
+                        Select::make('Менеджеры агентства', 'manager')
+                            ->options($userOptions)
+                            ->searchable()
+                            ->placeholder('Все'),
+                    ], colSpan: 3),
+                    Column::make([
+                        Select::make('Наблюдатели агентства', 'aobserver')
+                            ->options($userOptions)
+                            ->searchable()
+                            ->placeholder('Все'),
+                    ], colSpan: 3),
+                    Column::make([
+                        Select::make('Клиент', 'client')
+                            ->options($this->clientOptions())
+                            ->searchable()
+                            ->placeholder('Все'),
+                    ], colSpan: 3),
+                    Column::make([
+                        Select::make('Юр. лица клиента', 'legal_entity')
+                            ->options($this->legalEntityOptions($filters->clientId))
                             ->searchable()
                             ->placeholder('Все'),
                     ], colSpan: 3),
                 ]),
             ])
             ->fill([
-                'q' => $filters->q,
-                'status' => $filters->statusIds,
-                'type' => $filters->typeIds,
-                'category' => $filters->categoryId,
-                'city' => $filters->cityId,
-                'client' => $filters->clientId,
-                'manager' => $filters->managerId,
                 'date_from' => $filters->dateFrom,
                 'date_to' => $filters->dateTo,
+                'status' => $filters->statusIds,
+                'city' => $filters->cityId,
+                'initiator' => $filters->initiatorId,
+                'cobserver' => $filters->clientObserverId,
+                'category' => $filters->categoryId,
+                'type' => $filters->typeIds,
+                'manager' => $filters->managerId,
+                'aobserver' => $filters->agencyObserverId,
+                'client' => $filters->clientId,
+                'legal_entity' => $filters->legalEntityId,
             ])
-            ->submit('Применить');
+            ->submit('Найти');
     }
 
     /**
@@ -325,7 +358,11 @@ final class EventsPage extends Page
         return $options;
     }
 
-    /** Сотрудники агентства (GET /users) — для фильтра по менеджеру. */
+    /**
+     * Сотрудники агентства (GET /users) — общий список для фильтров
+     * «Менеджеры агентства», «Наблюдатели агентства», «Инициаторы
+     * клиента» и «Наблюдатели клиента» (в оригинале — один список).
+     */
     private function managerOptions(): array
     {
         try {
@@ -342,6 +379,39 @@ final class EventsPage extends Page
 
         foreach (UserDto::collect($items, DataCollection::class) as $user) {
             $options[$user->id] = $user->fullName;
+        }
+
+        return $options;
+    }
+
+    /**
+     * Юрлица выбранного в фильтре клиента (GET
+     * /client/{id}/legal-entities). Без выбранного клиента список
+     * пуст — в оригинале юрлица зависят от клиента; обновление
+     * происходит после отправки формы (без собственного JS).
+     *
+     * @return array<int, string>
+     */
+    private function legalEntityOptions(?int $clientId): array
+    {
+        if ($clientId === null) {
+            return [];
+        }
+
+        try {
+            $items = Cache::remember(
+                'unimice.client-legal-entities.'.$clientId,
+                now()->addHour(),
+                fn (): array => app(ClientsEndpoint::class)->legalEntities($clientId)->toArray(),
+            );
+        } catch (Throwable) {
+            return [];
+        }
+
+        $options = [];
+
+        foreach (ClientLegalEntityDto::collect($items, DataCollection::class) as $legalEntity) {
+            $options[$legalEntity->id] = $legalEntity->name;
         }
 
         return $options;
