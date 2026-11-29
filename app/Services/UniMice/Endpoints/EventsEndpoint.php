@@ -6,6 +6,7 @@ namespace App\Services\UniMice\Endpoints;
 
 use App\Services\UniMice\ApiResponse;
 use App\Services\UniMice\Dto\CityDto;
+use App\Services\UniMice\Dto\EventCategoryDto;
 use App\Services\UniMice\Dto\EventDto;
 use App\Services\UniMice\Dto\EventStatusDto;
 use App\Services\UniMice\Dto\EventTypeDto;
@@ -147,6 +148,29 @@ final class EventsEndpoint
         $items = is_array($response->data) ? ($response->data['items'] ?? []) : [];
 
         return EventTypeDto::collect($items, DataCollection::class);
+    }
+
+    /**
+     * Справочник категорий заявок (GET /events/categories) — нужен
+     * для фильтра списка заявок.
+     *
+     * @return DataCollection<int, EventCategoryDto>
+     *
+     * @throws UniMiceApiException
+     */
+    public function categories(): DataCollection
+    {
+        $response = ApiResponse::fromHttp(
+            $this->client->request('GET', '/events/categories'),
+        );
+
+        if (($exception = $response->toException()) !== null) {
+            throw $exception;
+        }
+
+        $items = is_array($response->data) ? ($response->data['items'] ?? []) : [];
+
+        return EventCategoryDto::collect($items, DataCollection::class);
     }
 
     /**

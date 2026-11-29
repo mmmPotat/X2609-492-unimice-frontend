@@ -7,6 +7,7 @@ namespace Tests\Feature\MoonShine;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use MoonShine\Laravel\Models\MoonshineUser;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 final class EventsPageTest extends TestCase
@@ -240,9 +241,92 @@ final class EventsPageTest extends TestCase
             ->get('/admin/page/events-page');
 
         $response->assertOk();
-        // ссылка на карточку заявки (id из fakeEvent)
-        $response->assertSee('id=1', escape: false);
-        $response->assertSee('Открыть');
+        // название заявки — ссылка на карточку (id из fakeEvent)
+        $response->assertSee('event-detail?id=1', escape: false);
+        $response->assertSee('Конференция в Москве');
+    }
+
+    public function test_filter_params_are_passed_to_api_and_search_is_local(): void
+    {
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 'jwt-abc']),
+            '*/events/statuses' => Http::response([
+                'status' => 'success',
+                'data' => ['items' => [
+                    ['id' => 2, 'name' => 'Новая заявка', 'nameEn' => 'New'],
+                ]],
+            ]),
+            '*/events/categories' => Http::response([
+                'status' => 'success',
+                'data' => ['items' => [
+                    ['id' => 3, 'code' => ['name' => 'Event', 'value' => 'event'], 'name' => 'Мероприятие', 'nameEn' => 'Event', 'arrangementFee' => false],
+                ]],
+            ]),
+            '*/events*' => Http::response([
+                'status' => 'success',
+                'data' => ['events' => [
+                    $this->fakeEvent(),
+                    array_merge($this->fakeEvent(), [
+                        'id' => 2,
+                        'title' => 'Семинар по офтальмологии',
+                        'type' => ['id' => 2, 'name' => 'Семинар', 'nameEn' => 'Seminar'],
+                        'status' => ['id' => 6, 'name' => 'Завершённая', 'nameEn' => 'Completed'],
+                    ]),
+                ]],
+            ]),
+        ]);
+
+        $response = $this
+            ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
+            ->get('/admin/page/events-page?category=3&city=6&date_from=2026-10-01&date_to=2026-12-31&q=Конференция');
+
+        $response->assertOk();
+
+        // справочные фильтры уходят в API (id кодируются строкой "[6]")
+        Http::assertSent(static function ($request) {
+            $data = $request->data();
+
+            return ($data['categoryIds'] ?? null) === '[3]'
+                && ($data['cityIds'] ?? null) === '[6]'
+                && ($data['startDate'] ?? null) === '2026-10-01'
+                && ($data['finishDate'] ?? null) === '2026-12-31';
+        });
+
+        // поисковая строка в API не уходит, фильтрует список локально
+        $response->assertSee('Конференция в Москве');
+        $response->assertDontSee('Семинар по офтальмологии');
+        // панель фильтров и выгрузка на месте
+        $response->assertSee('Поиск');
+        $response->assertSee('Применить');
+        $response->assertSee('Скачать XLSX');
+        $response->assertSee('admin/events/export', escape: false);
+    }
+
+    public function test_export_downloads_xlsx_with_filtered_events(): void
+    {
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 'jwt-abc']),
+            '*/events*' => Http::response([
+                'status' => 'success',
+                'data' => ['events' => [$this->fakeEvent()]],
+            ]),
+        ]);
+
+        $response = $this
+            ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
+            ->get('/admin/events/export?q=Конференция');
+
+        $response->assertOk();
+        $this->assertStringContainsString(
+            'spreadsheetml',
+            (string) $response->headers->get('content-type'),
+        );
+
+        // файл валидный: через PhpSpreadsheet читается заголовок и строка
+        $path = $response->getFile()->getPathname();
+        $sheet = IOFactory::load($path)->getActiveSheet();
+        $this->assertSame('ID', $sheet->getCell('A1')->getValue());
+        $this->assertSame('Конференция в Москве', $sheet->getCell('B2')->getValue());
     }
 
     public function test_detail_page_renders_event_card(): void
