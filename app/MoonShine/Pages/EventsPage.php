@@ -12,6 +12,7 @@ use App\Services\UniMice\Dto\CityDto;
 use App\Services\UniMice\Dto\ClientDto;
 use App\Services\UniMice\Dto\EventCategoryDto;
 use App\Services\UniMice\Dto\EventStatusDto;
+use App\Services\UniMice\Dto\EventTypeDto;
 use App\Services\UniMice\Dto\UserDto;
 use App\Services\UniMice\Endpoints\EventsEndpoint;
 use App\Services\UniMice\Endpoints\UsersEndpoint;
@@ -50,6 +51,8 @@ use Throwable;
 final class EventsPage extends Page
 {
     private const STATUSES_CACHE_KEY = 'unimice.events.statuses';
+
+    private const TYPES_CACHE_KEY = 'unimice.events.types';
 
     private const CATEGORIES_CACHE_KEY = 'unimice.events.categories';
 
@@ -107,12 +110,6 @@ final class EventsPage extends Page
 
         $components[] = $this->filterForm($filters);
 
-        $statusBar = $this->statusBar($filters);
-
-        if ($statusBar !== null) {
-            $components[] = $statusBar;
-        }
-
         $page = PagePaginator::boundedPage(count($rows), self::PER_PAGE);
         $pageRows = array_slice($rows, ($page - 1) * self::PER_PAGE, self::PER_PAGE);
 
@@ -168,27 +165,16 @@ final class EventsPage extends Page
                             ->placeholder('Номер, название, юрлицо, инициатор или площадка'),
                     ], colSpan: 4),
                     Column::make([
-                        Select::make('Категория', 'category')
-                            ->options($this->categoryOptions())
+                        Select::make('Тип мероприятия', 'type')
+                            ->options($this->typeOptions())
+                            ->multiple()
                             ->searchable()
                             ->placeholder('Все'),
                     ], colSpan: 2),
                     Column::make([
-                        Select::make('Город', 'city')
-                            ->options($this->selectedCityOptions($filters->cityId))
-                            ->async(route('admin.cities.search'))
-                            ->searchable()
-                            ->placeholder('Все'),
-                    ], colSpan: 2),
-                    Column::make([
-                        Select::make('Клиент', 'client')
-                            ->options($this->clientOptions())
-                            ->searchable()
-                            ->placeholder('Все'),
-                    ], colSpan: 2),
-                    Column::make([
-                        Select::make('Менеджер агентства', 'manager')
-                            ->options($this->managerOptions())
+                        Select::make('Статус', 'status')
+                            ->options($this->statusOptions())
+                            ->multiple()
                             ->searchable()
                             ->placeholder('Все'),
                     ], colSpan: 2),
@@ -199,9 +185,38 @@ final class EventsPage extends Page
                         SafeDate::make('Период по', 'date_to')->format('Y-m-d'),
                     ], colSpan: 2),
                 ]),
+                Grid::make([
+                    Column::make([
+                        Select::make('Клиент', 'client')
+                            ->options($this->clientOptions())
+                            ->searchable()
+                            ->placeholder('Все'),
+                    ], colSpan: 3),
+                    Column::make([
+                        Select::make('Категория', 'category')
+                            ->options($this->categoryOptions())
+                            ->searchable()
+                            ->placeholder('Все'),
+                    ], colSpan: 3),
+                    Column::make([
+                        Select::make('Город', 'city')
+                            ->options($this->selectedCityOptions($filters->cityId))
+                            ->async(route('admin.cities.search'))
+                            ->searchable()
+                            ->placeholder('Все'),
+                    ], colSpan: 3),
+                    Column::make([
+                        Select::make('Менеджер агентства', 'manager')
+                            ->options($this->managerOptions())
+                            ->searchable()
+                            ->placeholder('Все'),
+                    ], colSpan: 3),
+                ]),
             ])
             ->fill([
                 'q' => $filters->q,
+                'status' => $filters->statusIds,
+                'type' => $filters->typeIds,
                 'category' => $filters->categoryId,
                 'city' => $filters->cityId,
                 'client' => $filters->clientId,
@@ -213,67 +228,53 @@ final class EventsPage extends Page
     }
 
     /**
-     * Панель статусов: чип — ссылка, клик добавляет статус в выборку,
-     * повторный клик — убирает. Кнопка «Все» сбрасывает только статусы,
-     * остальные фильтры сохраняются. Справочник кешируется на час:
-     * это маленький ответ, но лишний запрос к API стоит секунд.
+     * Статусы для мультиселекта фильтра. Справочник кешируется
+     * plain-массивом на час: объекты spatie-data с анонимными
+     * классами внутри не переживают serialize кеша.
+     *
+     * @return array<int, string>
      */
-    private function statusBar(EventFilters $filters): ?Flex
+    private function statusOptions(): array
     {
-        // Кешируем plain-массив, а не DataCollection: объекты spatie-data
-        // с анонимными классами внутри не переживают serialize кеша.
         try {
             $items = Cache::remember(
                 self::STATUSES_CACHE_KEY,
                 now()->addHour(),
                 fn (): array => app(EventsEndpoint::class)->statuses()->toArray(),
             );
-
-            $statuses = EventStatusDto::collect($items, DataCollection::class);
         } catch (Throwable) {
-            return null;
+            return [];
         }
 
-        $buttons = [$this->statusChip('Все', [], $filters->statusIds === [])];
+        $options = [];
 
-        foreach ($statuses as $status) {
-            $isActive = in_array($status->id, $filters->statusIds, true);
-
-            $next = $isActive
-                ? array_values(array_diff($filters->statusIds, [$status->id]))
-                : [...$filters->statusIds, $status->id];
-
-            $buttons[] = $this->statusChip($status->name, $next, $isActive);
+        foreach (EventStatusDto::collect($items, DataCollection::class) as $status) {
+            $options[$status->id] = $status->name;
         }
 
-        return Flex::make($buttons, justifyAlign: 'start');
+        return $options;
     }
 
-    private function statusChip(string $label, array $statusIds, bool $isActive): ActionButton
+    /** @return array<int, string> */
+    private function typeOptions(): array
     {
-        $button = ActionButton::make($label, $this->statusFilterUrl($statusIds));
-
-        return $isActive ? $button->primary() : $button->secondary();
-    }
-
-    /**
-     * Ссылка с заменённым набором статусов; остальные фильтры
-     * сохраняются, страница пагинации сбрасывается.
-     */
-    private function statusFilterUrl(array $statusIds): string
-    {
-        $filters = EventFilters::fromRequest(request());
-        $params = $filters->queryParams();
-
-        unset($params['status']);
-
-        if ($statusIds !== []) {
-            $params['status'] = array_values(array_unique($statusIds));
+        try {
+            $items = Cache::remember(
+                self::TYPES_CACHE_KEY,
+                now()->addHour(),
+                fn (): array => app(EventsEndpoint::class)->types()->toArray(),
+            );
+        } catch (Throwable) {
+            return [];
         }
 
-        return $params === []
-            ? request()->url()
-            : request()->url().'?'.http_build_query($params);
+        $options = [];
+
+        foreach (EventTypeDto::collect($items, DataCollection::class) as $type) {
+            $options[$type->id] = $type->name;
+        }
+
+        return $options;
     }
 
     /** @return array<int, string> */

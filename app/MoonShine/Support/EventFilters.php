@@ -25,6 +25,7 @@ final class EventFilters
      */
     private function __construct(
         public readonly array $statusIds,
+        public readonly array $typeIds,
         public readonly string $q,
         public readonly ?int $categoryId,
         public readonly ?int $cityId,
@@ -48,6 +49,7 @@ final class EventFilters
 
         return new self(
             statusIds: array_values(array_unique($ids)),
+            typeIds: self::idList($request->query('type', [])),
             q: trim((string) $request->query('q', '')),
             categoryId: self::positiveInt($request->query('category')),
             cityId: self::positiveInt($request->query('city')),
@@ -71,6 +73,10 @@ final class EventFilters
 
         if ($this->statusIds !== []) {
             $filters['statusIds'] = $this->statusIds;
+        }
+
+        if ($this->typeIds !== []) {
+            $filters['typeIds'] = $this->typeIds;
         }
 
         foreach (['categoryIds' => $this->categoryId, 'cityIds' => $this->cityId, 'clientIds' => $this->clientId, 'agencyManagerIds' => $this->managerId] as $param => $id) {
@@ -113,6 +119,7 @@ final class EventFilters
     public function hasActiveFilters(): bool
     {
         return $this->statusIds !== []
+            || $this->typeIds !== []
             || $this->q !== ''
             || $this->categoryId !== null
             || $this->cityId !== null
@@ -131,6 +138,10 @@ final class EventFilters
             $params['status'] = $this->statusIds;
         }
 
+        if ($this->typeIds !== []) {
+            $params['type'] = $this->typeIds;
+        }
+
         foreach (['q' => $this->q, 'category' => $this->categoryId, 'city' => $this->cityId, 'client' => $this->clientId, 'manager' => $this->managerId, 'date_from' => $this->dateFrom, 'date_to' => $this->dateTo] as $key => $value) {
             if ($value !== null && $value !== '') {
                 $params[$key] = $value;
@@ -138,6 +149,22 @@ final class EventFilters
         }
 
         return $params;
+    }
+
+    /** Список положительных id из ?type[]=1&status[]=2-подобного параметра. */
+    private static function idList(mixed $values): array
+    {
+        $ids = [];
+
+        foreach ((array) $values as $value) {
+            $id = filter_var($value, FILTER_VALIDATE_INT);
+
+            if ($id !== false && $id > 0) {
+                $ids[] = $id;
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     private static function positiveInt(mixed $value): ?int
