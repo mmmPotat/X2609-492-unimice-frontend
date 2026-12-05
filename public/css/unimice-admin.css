@@ -123,3 +123,10 @@ form.unimice-events-filter .grid.grid-cols-12 > [class*="xl:col-span-3"] {
 .layout-menu-horizontal .menu-actions {
     gap: 0.5rem;
 }
+
+/* Скрыть служебный футер MoonShine («© Made with ❤️ by CutCode») —
+   требование заказчика. Компонент без настройки отключения,
+   поэтому скрываем CSS. */
+.layout-footer {
+    display: none;
+}
