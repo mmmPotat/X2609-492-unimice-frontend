@@ -102,7 +102,13 @@ final class EventCreateController extends Controller
             return back()->withInput()->with('apiError', $exception->getMessage());
         }
 
-        return redirect('/admin/page/'.EventDetailPage::URI.'?id='.$event->id)
+        // мероприятие продолжаем в мастере (площадка/зал/услуги),
+        // орг. взнос — сразу на карточку заявки
+        $target = $isFee
+            ? '/admin/page/'.EventDetailPage::URI.'?id='.$event->id
+            : '/admin/page/'.EventCreatePage::URI.'?eventId='.$event->id.'&step=supplier';
+
+        return redirect($target)
             ->with('successMessage', 'Заявка «'.$event->title.'» создана');
     }
 

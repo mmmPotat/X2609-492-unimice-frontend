@@ -110,4 +110,46 @@ final class SuppliersEndpoint
 
         return SupplierTypeDto::collect($items, DataCollection::class);
     }
+
+    /**
+     * Услуги (залы/оборудование) поставщика (GET /suppliers/{id}/amenities).
+     * Форма элемента в доке не зафиксирована — отдаём сырые элементы
+     * массивом; категория приходит вложенным объектом category.id.
+     *
+     * @return list<array<string, mixed>>
+     *
+     * @throws UniMiceApiException
+     */
+    public function amenities(int $supplierId): array
+    {
+        $response = ApiResponse::fromHttp(
+            $this->client->request('GET', '/suppliers/'.$supplierId.'/amenities'),
+        );
+
+        if (($exception = $response->toException()) !== null) {
+            throw $exception;
+        }
+
+        $items = is_array($response->data) ? ($response->data['items'] ?? []) : [];
+
+        return array_values(array_filter($items, 'is_array'));
+    }
+
+    /**
+     * Запрос на добавление площадки/оборудования (POST /suppliers/request).
+     *
+     * @param  array{name: string, description: string, userId: int}  $data
+     *
+     * @throws UniMiceApiException
+     */
+    public function request(array $data): void
+    {
+        $response = ApiResponse::fromHttp(
+            $this->client->request('POST', '/suppliers/request', [], $data),
+        );
+
+        if (($exception = $response->toException()) !== null) {
+            throw $exception;
+        }
+    }
 }

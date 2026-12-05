@@ -12,6 +12,7 @@ use App\Services\UniMice\Dto\EventStatusDto;
 use App\Services\UniMice\Dto\EventTypeDto;
 use App\Services\UniMice\UniMiceApiException;
 use App\Services\UniMice\UniMiceClient;
+use Illuminate\Support\Facades\Cache;
 use Spatie\LaravelData\DataCollection;
 
 /**
@@ -240,6 +241,129 @@ final class EventsEndpoint
         $items = is_array($response->data) ? ($response->data['items'] ?? []) : [];
 
         return EventStatusDto::collect($items, DataCollection::class);
+    }
+
+    /**
+     * Обновление заявки (PATCH /events/{id}). API требует полный
+     * набор обязательных полей (SaveEventRequest), поэтому тело
+     * собирает контроллер из текущего состояния заявки.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws UniMiceApiException
+     */
+    public function update(int $id, array $data): EventDto
+    {
+        $response = ApiResponse::fromHttp(
+            $this->client->request('PATCH', '/events/'.$id, [], $data),
+        );
+
+        if (($exception = $response->toException()) !== null) {
+            throw $exception;
+        }
+
+        $event = is_array($response->data) ? ($response->data['event'] ?? $response->data) : null;
+
+        if (! is_array($event) || ! isset($event['id'])) {
+            throw new UniMiceApiException('Пустой ответ API при обновлении заявки', 0);
+        }
+
+        return EventDto::from($event);
+    }
+
+    /**
+     * Добавление услуги к заявке (POST /events/{eventId}/amenities).
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws UniMiceApiException
+     */
+    public function addAmenity(int $eventId, array $data): void
+    {
+        $response = ApiResponse::fromHttp(
+            $this->client->request('POST', '/events/'.$eventId.'/amenities', [], $data),
+        );
+
+        if (($exception = $response->toException()) !== null) {
+            throw $exception;
+        }
+    }
+
+    /**
+     * Услуги заявки (GET /events/{eventId}/amenities). Форма элемента
+     * в доке не зафиксирована — отдаём сырые элементы массивом.
+     *
+     * @return list<array<string, mixed>>
+     *
+     * @throws UniMiceApiException
+     */
+    public function amenities(int $eventId): array
+    {
+        $response = ApiResponse::fromHttp(
+            $this->client->request('GET', '/events/'.$eventId.'/amenities'),
+        );
+
+        if (($exception = $response->toException()) !== null) {
+            throw $exception;
+        }
+
+        $items = is_array($response->data) ? ($response->data['items'] ?? []) : [];
+
+        return array_values(array_filter($items, 'is_array'));
+    }
+
+    /**
+     * Удаление услуги из заявки
+     * (DELETE /events/{eventId}/amenities/{amenityByEventId}).
+     *
+     * @throws UniMiceApiException
+     */
+    public function deleteAmenity(int $eventId, int $amenityByEventId): void
+    {
+        $response = ApiResponse::fromHttp(
+            $this->client->request('DELETE', '/events/'.$eventId.'/amenities/'.$amenityByEventId),
+        );
+
+        if (($exception = $response->toException()) !== null) {
+            throw $exception;
+        }
+    }
+
+    /**
+     * Справочник категорий услуг (GET /amenities/categories) — нужен
+     * табу «Дополнительные услуги». Кешируем plain-массивом.
+     *
+     * @return array<int, array{id: int, name: string}>
+     *
+     * @throws UniMiceApiException
+     */
+    public function amenityCategories(): array
+    {
+        /** @var array<int, array{id: int, name: string}> $items */
+        $items = Cache::remember(
+            'unimice.amenities.categories',
+            now()->addHour(),
+            function (): array {
+                $response = ApiResponse::fromHttp(
+                    $this->client->request('GET', '/amenities/categories'),
+                );
+
+                if (($exception = $response->toException()) !== null) {
+                    throw $exception;
+                }
+
+                $items = is_array($response->data) ? ($response->data['items'] ?? []) : [];
+
+                return array_values(array_filter(array_map(
+                    static fn ($item): ?array => is_array($item) && isset($item['id'], $item['name'])
+                        ? ['id' => (int) $item['id'], 'name' => (string) $item['name']]
+                        : null,
+                    $items,
+                )));
+            },
+        );
+
+        return $items;
     }
 
     /**

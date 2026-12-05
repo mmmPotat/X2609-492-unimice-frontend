@@ -97,7 +97,8 @@ final class EventCreateControllerTest extends TestCase
             ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
             ->post(route('admin.event-create'), $this->validPayload());
 
-        $response->assertRedirect('/admin/page/event-detail?id=55');
+        // мероприятие продолжается в мастере выбора площадки
+        $response->assertRedirect('/admin/page/event-create?eventId=55&step=supplier');
         $response->assertSessionHas('successMessage');
 
         Http::assertSent(static function ($request) {
@@ -226,7 +227,7 @@ final class EventCreateControllerTest extends TestCase
             ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
             ->post(route('admin.event-create'), $payload);
 
-        $response->assertRedirect('/admin/page/event-detail?id=57');
+        $response->assertRedirect('/admin/page/event-create?eventId=57&step=supplier');
     }
 
     public function test_datetime_string_is_rejected(): void

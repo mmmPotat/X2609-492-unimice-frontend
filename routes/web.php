@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\CitySearchController;
 use App\Http\Controllers\Admin\EventCreateController;
 use App\Http\Controllers\Admin\EventsExportController;
+use App\Http\Controllers\Admin\EventWizardController;
 use App\Http\Controllers\Admin\ProfileUpdateController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +18,20 @@ Route::post('/admin/event-create', EventCreateController::class)
 Route::get('/admin/event-create/cities', CitySearchController::class)
     ->middleware('moonshine')
     ->name('admin.event-create.cities');
+
+// шаги мастера создания заявки (площадка/зал/питание/доп. услуги)
+Route::post('/admin/event-wizard/supplier', [EventWizardController::class, 'selectSupplier'])
+    ->middleware('moonshine')->name('admin.event-wizard.supplier');
+Route::post('/admin/event-wizard/request', [EventWizardController::class, 'requestSupplier'])
+    ->middleware('moonshine')->name('admin.event-wizard.request');
+Route::post('/admin/event-wizard/hall', [EventWizardController::class, 'addHall'])
+    ->middleware('moonshine')->name('admin.event-wizard.hall');
+Route::post('/admin/event-wizard/meal', [EventWizardController::class, 'addMeal'])
+    ->middleware('moonshine')->name('admin.event-wizard.meal');
+Route::post('/admin/event-wizard/extra', [EventWizardController::class, 'addExtra'])
+    ->middleware('moonshine')->name('admin.event-wizard.extra');
+Route::post('/admin/event-wizard/amenity-delete', [EventWizardController::class, 'deleteAmenity'])
+    ->middleware('moonshine')->name('admin.event-wizard.amenity-delete');
 
 // тот же поиск городов для фильтра списка заявок
 Route::get('/admin/cities/search', CitySearchController::class)

@@ -506,7 +506,7 @@ final class EventsPageTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Новое мероприятие');
-        $response->assertSee('Создать заявку');
+        $response->assertSee('Создать и выбрать площадку');
         $response->assertSee('Конференция'); // опции справочника типов
         // select города провязан с эндпоинтом async-поиска
         // (в x-data URL JSON-экранирован: слэши с бэкслешем)

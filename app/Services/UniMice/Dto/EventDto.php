@@ -38,6 +38,7 @@ final class EventDto extends Data
         public readonly int $participantsCount,
         public readonly ?CarbonImmutable $createdAt,
         public readonly bool $canApprove,
+        public readonly ?EventSupplierRefDto $supplier = null,
         public readonly ?EventUserDto $clientInitiator = null,
         public readonly ?EventUserDto $agencyManager = null,
         public readonly ?EventUserDto $clientObserver = null,
