@@ -46,6 +46,14 @@
     position: relative;
 }
 
+/* У ячеек MoonShine position: relative — это перехватывало бы
+   растянутую ссылку (::after ниже), ограничивая её своей ячейкой.
+   Сбрасываем, чтобы кликабельной была вся строка. Таблицы
+   кликабельных строк у нас без операций над ячейками. */
+.unimice-clickable-rows tbody td {
+    position: static;
+}
+
 .unimice-clickable-rows tbody tr:hover {
     background: rgba(124, 58, 237, 0.08);
     cursor: pointer;
