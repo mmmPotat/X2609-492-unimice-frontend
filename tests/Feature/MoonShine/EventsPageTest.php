@@ -7,6 +7,7 @@ namespace Tests\Feature\MoonShine;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use MoonShine\Laravel\Models\MoonshineUser;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 final class EventsPageTest extends TestCase
@@ -240,9 +241,113 @@ final class EventsPageTest extends TestCase
             ->get('/admin/page/events-page');
 
         $response->assertOk();
-        // ссылка на карточку заявки (id из fakeEvent)
-        $response->assertSee('id=1', escape: false);
-        $response->assertSee('Открыть');
+        // название заявки — ссылка на карточку (id из fakeEvent),
+        // строка целиком кликабельна через растянутую ссылку
+        $response->assertSee('event-detail?id=1', escape: false);
+        $response->assertSee('Конференция в Москве');
+        $response->assertSee('unimice-clickable-rows', escape: false);
+        $response->assertSee('unimice-row-link', escape: false);
+    }
+
+    public function test_filter_params_are_passed_to_api_and_search_is_local(): void
+    {
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 'jwt-abc']),
+            '*/events/statuses' => Http::response([
+                'status' => 'success',
+                'data' => ['items' => [
+                    ['id' => 2, 'name' => 'Новая заявка', 'nameEn' => 'New'],
+                ]],
+            ]),
+            '*/events/categories' => Http::response([
+                'status' => 'success',
+                'data' => ['items' => [
+                    ['id' => 3, 'code' => ['name' => 'Event', 'value' => 'event'], 'name' => 'Мероприятие', 'nameEn' => 'Event', 'arrangementFee' => false],
+                ]],
+            ]),
+            '*/events*' => Http::response([
+                'status' => 'success',
+                'data' => ['events' => [
+                    $this->fakeEvent(),
+                    array_merge($this->fakeEvent(), [
+                        'id' => 2,
+                        'title' => 'Семинар по офтальмологии',
+                        'type' => ['id' => 2, 'name' => 'Семинар', 'nameEn' => 'Seminar'],
+                        'status' => ['id' => 6, 'name' => 'Завершённая', 'nameEn' => 'Completed'],
+                    ]),
+                ]],
+            ]),
+        ]);
+
+        $response = $this
+            ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
+            ->get('/admin/page/events-page?category=3&city=6&date_from=2026-10-01&date_to=2026-12-31&initiator=687&aobserver=690&client=5&legal_entity=7&manager=690');
+
+        $response->assertOk();
+
+        // справочные фильтры уходят в API (id кодируются строкой "[6]")
+        Http::assertSent(static function ($request) {
+            $data = $request->data();
+
+            return ($data['categoryIds'] ?? null) === '[3]'
+                && ($data['cityIds'] ?? null) === '[6]'
+                && ($data['clientIds'] ?? null) === '[5]'
+                && ($data['clientLegalEntityIds'] ?? null) === '[7]'
+                && ($data['agencyManagerIds'] ?? null) === '[690]'
+                && ($data['clientInitiatorIds'] ?? null) === '[687]'
+                && ($data['agencyObserverIds'] ?? null) === '[690]'
+                && ($data['startDate'] ?? null) === '2026-10-01'
+                && ($data['finishDate'] ?? null) === '2026-12-31';
+        });
+
+        // все двенадцать полей панели фильтров на месте, кнопка — «Найти»
+        foreach ([
+            'Дата начала заявки',
+            'Дата завершения заявки',
+            'Статусы заявки',
+            'Город',
+            'Инициаторы клиента',
+            'Наблюдатели клиента',
+            'Категория заявки',
+            'Типы мероприятий',
+            'Менеджеры агентства',
+            'Наблюдатели агентства',
+            'Клиент',
+            'Юр. лица клиента',
+        ] as $label) {
+            $response->assertSee($label);
+        }
+        $response->assertSee('Найти');
+        $response->assertSee('unimice-events-filter', escape: false);
+        $response->assertSee('Скачать XLSX');
+        $response->assertSee('admin/events/export', escape: false);
+    }
+
+    public function test_export_downloads_xlsx_with_filtered_events(): void
+    {
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 'jwt-abc']),
+            '*/events*' => Http::response([
+                'status' => 'success',
+                'data' => ['events' => [$this->fakeEvent()]],
+            ]),
+        ]);
+
+        $response = $this
+            ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
+            ->get('/admin/events/export?q=Конференция');
+
+        $response->assertOk();
+        $this->assertStringContainsString(
+            'spreadsheetml',
+            (string) $response->headers->get('content-type'),
+        );
+
+        // файл валидный: через PhpSpreadsheet читается заголовок и строка
+        $path = $response->getFile()->getPathname();
+        $sheet = IOFactory::load($path)->getActiveSheet();
+        $this->assertSame('ID', $sheet->getCell('A1')->getValue());
+        $this->assertSame('Конференция в Москве', $sheet->getCell('B2')->getValue());
     }
 
     public function test_detail_page_renders_event_card(): void
@@ -264,6 +369,104 @@ final class EventsPageTest extends TestCase
         $response->assertSee('Параметры');
         $response->assertSee('Новая заявка');
         $response->assertSee('Москва');
+    }
+
+    public function test_detail_page_renders_all_sections_as_tabs(): void
+    {
+        $event = array_merge($this->fakeEvent(), [
+            'clientLegalEntity' => [
+                'id' => 29,
+                'name' => 'ООО «Клиент»',
+                'nameEn' => null,
+                'clientId' => 23,
+                'inn' => '1112223335',
+                'kpp' => '999888777',
+                'address' => 'Татищева 20/20',
+                'vatRate' => '22',
+                'createdAt' => '2026-01-01T00:00:00+03:00',
+                'updatedAt' => null,
+            ],
+            'clientInitiator' => [
+                'id' => 687,
+                'email' => 'client@test.com',
+                'firstName' => 'Иван',
+                'lastName' => 'Клиентов',
+                'middleName' => null,
+                'post' => 'Менеджер',
+                'phone' => '89001112233',
+                'role' => ['id' => 1, 'name' => 'Сотрудник', 'nameEn' => 'Employee'],
+                'client' => ['id' => 23, 'name' => 'ООО «Клиент»', 'nameEn' => null],
+            ],
+            'agencyManager' => [
+                'id' => 690,
+                'email' => 'agent@test.com',
+                'firstName' => 'Агент',
+                'lastName' => 'Студентов',
+                'middleName' => 'Тестовый',
+                'post' => 'Студент ФИИТ',
+                'phone' => '89998887766',
+            ],
+            'eventFees' => [
+                [
+                    'id' => 252,
+                    'eventId' => 1,
+                    'name' => 'Орг. сбор',
+                    'amount' => 1000.5,
+                    'vatRate' => '22',
+                    'description' => null,
+                    'createdAt' => '2026-10-29T18:26:25+03:00',
+                ],
+            ],
+            'extraFields' => [
+                [
+                    'id' => 56,
+                    'name' => 'Номер РО',
+                    'type' => 'input',
+                    'required' => true,
+                    'options' => [],
+                    'value' => 'РО-123',
+                    'eventExtraFieldValue' => null,
+                ],
+            ],
+            'amountSummaries' => [
+                'totalAmountServices' => ['withVat' => 0, 'withoutVat' => 0, 'vat' => 0],
+                'totalAmountFees' => ['withVat' => 1220.61, 'withoutVat' => 1000, 'vat' => 220.61],
+                'totalAmount' => ['withVat' => 1220.61, 'withoutVat' => 1000, 'vat' => 220.61],
+            ],
+        ]);
+
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 'jwt-abc']),
+            '*/events/1' => Http::response([
+                'status' => 'success',
+                'data' => $event,
+            ]),
+        ]);
+
+        $response = $this
+            ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
+            ->get('/admin/page/event-detail?id=1');
+
+        $response->assertOk();
+        // заголовки всех табов
+        foreach (['Общая информация', 'Клиент', 'Агентство', 'Участники', 'Услуги', 'Организационные взносы', 'Дополнительные поля'] as $tab) {
+            $response->assertSee($tab);
+        }
+        // инициатор и менеджер
+        $response->assertSee('Клиентов Иван');
+        $response->assertSee('client@test.com');
+        $response->assertSee('Студентов Агент Тестовый');
+        // юр. лицо из fakeEvent
+        $response->assertSee('1112223335');
+        // взносы и суммы
+        $response->assertSee('Орг. сбор');
+        $response->assertSee('1 000,50 ₽');
+        $response->assertSee('1 220,61 ₽');
+        // доп. поля
+        $response->assertSee('Номер РО');
+        $response->assertSee('РО-123');
+        // пустые разделы — дружелюбные заглушки
+        $response->assertSee('Услуги не добавлены.');
     }
 
     public function test_detail_page_404_for_missing_event(): void

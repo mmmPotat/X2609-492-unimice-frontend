@@ -16,3 +16,125 @@
 .unimice-filter-limit {
     max-width: 90px;
 }
+
+/* Профиль: сетка «подпись — значение», как в оригинале на Appsmith. */
+.heading:has(> .unimice-profile-label),
+.heading:has(> .unimice-profile-value) {
+    margin: 0;
+}
+
+.unimice-profile-label {
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: rgb(107 114 128);
+}
+
+.unimice-profile-value {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin-bottom: 1.25rem;
+}
+
+.unimice-profile-clients-title {
+    margin-top: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+/* Заявки: вся строка таблицы кликабельна (ссылка названия растянута
+   на всю tr), при наведении строка подсвечивается фиолетовым тоном. */
+.unimice-clickable-rows tbody tr {
+    position: relative;
+}
+
+/* У ячеек MoonShine position: relative — это перехватывало бы
+   растянутую ссылку (::after ниже), ограничивая её своей ячейкой.
+   Сбрасываем, чтобы кликабельной была вся строка. Таблицы
+   кликабельных строк у нас без операций над ячейками. */
+.unimice-clickable-rows tbody td {
+    position: static;
+}
+
+.unimice-clickable-rows tbody tr:hover {
+    background: rgba(124, 58, 237, 0.08);
+    cursor: pointer;
+}
+
+.unimice-clickable-rows .unimice-row-link {
+    position: static;
+    font-weight: 500;
+}
+
+.unimice-clickable-rows .unimice-row-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+/* Заявки: панель фильтров — кнопка «Найти» прижата к правому краю,
+   как в оригинале на Appsmith. Обёртка кнопок формы MoonShine
+   рендерится как flex с justify-start — переопределяем только
+   внутри формы фильтров. */
+form.unimice-events-filter .flex.justify-start:has([type="submit"]) {
+    justify-content: flex-end;
+}
+
+/* Панель фильтров: сетка 4 колонки на любом экране (в оригинале
+   на Appsmith колонки не схлопываются). MoonShine ставит
+   col-span-12 с переходом на 3 лишь от xl — переопределяем. */
+form.unimice-events-filter .grid.grid-cols-12 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+/* только поля фильтров (колонки xl:col-span-3); служебные колонки
+   формы (кнопки отправки) трогать нельзя — они col-span-12 */
+form.unimice-events-filter .grid.grid-cols-12 > [class*="xl:col-span-3"] {
+    grid-column: span 1 / span 1;
+}
+
+/* Верхняя панель навигации (вместо левого сайдбара). Стиль от
+   Вовиной ветки, перенесён из инлайн-CSS по правилам проекта;
+   селекторы поправлены под реальные классы MoonShine. */
+.layout-menu-horizontal {
+    border-bottom: 1px solid var(--color-base-stroke, #e5e7eb);
+}
+
+.layout-menu-horizontal .menu--horizontal {
+    gap: 0.5rem;
+}
+
+.layout-menu-horizontal .menu-item {
+    padding: 0.625rem 1rem;
+    border-radius: 0.5rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.layout-menu-horizontal .menu-item:hover {
+    background-color: var(--color-primary-100, #ede9fe);
+    color: var(--color-primary-700, #6d28d9);
+}
+
+.layout-menu-horizontal .menu-item._is-active {
+    background-color: var(--color-primary-500, #8b5cf6);
+    color: white;
+}
+
+.layout-menu-horizontal .menu-item._is-active:hover {
+    background-color: var(--color-primary-600, #7c3aed);
+    color: white;
+}
+
+.layout-menu-horizontal .menu-logo {
+    padding: 0.5rem 1rem;
+}
+
+.layout-menu-horizontal .menu-actions {
+    gap: 0.5rem;
+}
+
+/* Скрыть служебный футер MoonShine («© Made with ❤️ by CutCode») —
+   требование заказчика. Компонент без настройки отключения,
+   поэтому скрываем CSS. */
+.layout-footer {
+    display: none;
+}

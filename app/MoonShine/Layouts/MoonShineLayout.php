@@ -25,6 +25,11 @@ final class MoonShineLayout extends AppLayout
      */
     protected ?string $palette = PurplePalette::class;
 
+    /** Верхняя панель навигации вместо левого сайдбара. */
+    protected bool $topBar = true;
+
+    protected bool $sidebar = false;
+
     protected function assets(): array
     {
         return [
