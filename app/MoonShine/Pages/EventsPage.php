@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\MoonShine\Pages;
 
+use App\MoonShine\Fields\RowLink;
 use App\MoonShine\Fields\SafeDate;
+use App\MoonShine\Support\ClickableRows;
 use App\MoonShine\Support\EventFilters;
 use App\MoonShine\Support\EventStatusColor;
 use App\MoonShine\Support\PagePaginator;
@@ -29,7 +31,6 @@ use MoonShine\UI\Components\FormBuilder;
 use MoonShine\UI\Components\Layout\Column;
 use MoonShine\UI\Components\Layout\Flex;
 use MoonShine\UI\Components\Layout\Grid;
-use MoonShine\UI\Components\Link;
 use MoonShine\UI\Components\Table\TableBuilder;
 use MoonShine\UI\Fields\Number;
 use MoonShine\UI\Fields\Select;
@@ -125,28 +126,25 @@ final class EventsPage extends Page
                 : null,
         ], justifyAlign: 'between');
 
-        $components[] = TableBuilder::make()
-            // вся строка кликабельна: ссылка названия растянута на tr
-            // через CSS (unimice-clickable-rows), без собственного JS
-            ->customAttributes(['class' => 'unimice-clickable-rows'])
-            ->items($pageRows)
-            ->fields([
-                Text::make('ID', 'id'),
-                Text::make('Название', 'title')
-                    ->changePreview(static fn (string $title, $field) => Link::make(
-                        $field->getData()?->toArray()['detailUrl'] ?? '#',
-                        $title,
-                    )->class('unimice-row-link')),
-                Text::make('Статус', 'status')
-                    ->badge(static fn ($value, $field) => EventStatusColor::byId(
-                        (int) ($field->getData()?->toArray()['statusId'] ?? 0),
-                    )),
-                Text::make('Тип', 'type'),
-                Text::make('Город', 'city'),
-                Text::make('Начало', 'startDate'),
-                Number::make('Участники', 'participantsCount'),
-            ])
-            ->paginator(PagePaginator::make($pageRows, count($rows), self::PER_PAGE, $page));
+        $components[] = ClickableRows::apply(
+            TableBuilder::make()
+            // вся строка кликабельна: RowLink растянута на tr через CSS
+            // (ClickableRows), без собственного JS
+                ->items($pageRows)
+                ->fields([
+                    Text::make('ID', 'id'),
+                    RowLink::make('Название', 'title'),
+                    Text::make('Статус', 'status')
+                        ->badge(static fn ($value, $field) => EventStatusColor::byId(
+                            (int) ($field->getData()?->toArray()['statusId'] ?? 0),
+                        )),
+                    Text::make('Тип', 'type'),
+                    Text::make('Город', 'city'),
+                    Text::make('Начало', 'startDate'),
+                    Number::make('Участники', 'participantsCount'),
+                ])
+                ->paginator(PagePaginator::make($pageRows, count($rows), self::PER_PAGE, $page)),
+        );
 
         return $components;
     }
