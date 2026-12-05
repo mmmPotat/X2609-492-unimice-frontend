@@ -57,7 +57,7 @@ final class EventCreatePage extends Page
 
     private const CATEGORY_EVENT = 'event';
 
-    private const CATEGORY_FEE = 'fee';
+    public const CATEGORY_FEE = 'fee';
 
     /** Тип «Орг. взнос» (из справочника GET /events/types). */
     private const FEE_TYPE_ID = 29;
@@ -286,19 +286,17 @@ final class EventCreatePage extends Page
             $cards[] = Column::make([
                 Card::make(
                     title: $supplier->name,
-                    url: '#',
                     values: [
                         'Город' => $supplier->city?->name ?? '—',
                         'Адрес' => trim((string) $supplier->address) ?: '—',
                         'Звёзды' => $supplier->stars !== null ? str_repeat('★', $supplier->stars) : 'без звёзд',
                     ],
                     subtitle: $supplier->type?->name,
-                ),
-                $this->cardForm(
+                )->actions(fn (): string => (string) $this->cardForm(
                     route('admin.event-wizard.supplier'),
                     ['eventId' => $event->id, 'supplierId' => $supplier->id],
-                    'Выбрать',
-                ),
+                    '⊕ Выбрать площадку',
+                )),
             ], colSpan: 4, adaptiveColSpan: 12);
         }
 
@@ -360,8 +358,7 @@ final class EventCreatePage extends Page
                             ? number_format((float) $hall['referenceAmount'], 2, ',', ' ').' ₽'
                             : '—',
                     ],
-                ),
-                $this->cardForm(
+                )->actions(fn (): string => (string) $this->cardForm(
                     route('admin.event-wizard.hall'),
                     [
                         'eventId' => $event->id,
@@ -370,8 +367,8 @@ final class EventCreatePage extends Page
                         'price' => (float) ($hall['referenceAmount'] ?? 0),
                         'categoryId' => 9,
                     ],
-                    'Выбрать зал',
-                ),
+                    '⊕ Выбрать зал',
+                )),
             ], colSpan: 4, adaptiveColSpan: 12);
         }
 

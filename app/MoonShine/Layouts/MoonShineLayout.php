@@ -42,9 +42,11 @@ final class MoonShineLayout extends AppLayout
     {
         return [
             MenuItem::make(EventsPage::class, 'Заявки'),
-            MenuItem::make(EventCreatePage::class, 'Новое мероприятие'),
+            MenuItem::make(EventCreatePage::class, 'Новое мероприятие')
+                ->whenActive(fn (): bool => request()->query('category') !== EventCreatePage::CATEGORY_FEE),
             MenuItem::make(EventCreatePage::class, 'Новый орг. взнос')
-                ->setUrl(url('/admin/page/'.EventCreatePage::URI.'?category=fee')),
+                ->setUrl(url('/admin/page/'.EventCreatePage::URI.'?category=fee'))
+                ->whenActive(fn (): bool => request()->query('category') === EventCreatePage::CATEGORY_FEE),
             MenuItem::make(VenuesPage::class, 'Каталог площадок'),
             MenuItem::make(EmployeesPage::class, 'Сотрудники'),
             MenuItem::make(CompanyPage::class, 'О компании'),
