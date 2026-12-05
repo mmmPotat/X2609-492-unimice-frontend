@@ -103,13 +103,22 @@ form.unimice-events-filter .grid.grid-cols-12 > [class*="xl:col-span-3"] {
     gap: 0.5rem;
 }
 
+/* Кликабельна должна быть вся вкладка: ссылка растянута на весь
+   пункт меню отрицательными margin (li задаёт размер паддингом,
+   ховер подсвечивает тот же блок, что и кликается) */
 .layout-menu-horizontal .menu-item {
+    padding: 0.625rem 1rem;
+}
+
+.layout-menu-horizontal .menu-item .menu-link {
+    display: block;
+    margin: -0.625rem -1rem;
     padding: 0.625rem 1rem;
     border-radius: 0.5rem;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.layout-menu-horizontal .menu-item:hover {
+.layout-menu-horizontal .menu-item:hover .menu-link {
     background-color: var(--color-primary-100, #ede9fe);
     color: var(--color-primary-700, #6d28d9);
 }
@@ -123,7 +132,7 @@ form.unimice-events-filter .grid.grid-cols-12 > [class*="xl:col-span-3"] {
     box-shadow: inset 0 -2px 0 0 var(--color-primary-500, #8b5cf6);
 }
 
-.layout-menu-horizontal .menu-item._is-active:hover {
+.layout-menu-horizontal .menu-item._is-active:hover .menu-link {
     background-color: var(--color-primary-100, #ede9fe);
     color: var(--color-primary-700, #6d28d9);
 }
