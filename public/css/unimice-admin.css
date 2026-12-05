@@ -117,23 +117,23 @@ form.unimice-events-filter .grid.grid-cols-12 > [class*="xl:col-span-3"] {
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+/* При ховере — только мягкая подсветка фона, цвет текста не меняется */
 .layout-menu-horizontal .menu-item:hover .menu-link {
     background-color: var(--color-primary-100, #ede9fe);
-    color: var(--color-primary-700, #6d28d9);
 }
 
-/* Активный пункт — только подчёркивание снизу (без заливки и рамки),
-   как принято в B2B-каталогах */
+/* Активный пункт — только чёрточка снизу: без заливки, без смены цвета
+   текста и без скруглений (иначе по углам проступают арки фона) */
 .layout-menu-horizontal .menu-item._is-active {
     background-color: transparent;
-    color: var(--color-primary-700, #6d28d9);
+    color: inherit;
     border-radius: 0;
     box-shadow: inset 0 -2px 0 0 var(--color-primary-500, #8b5cf6);
 }
 
 .layout-menu-horizontal .menu-item._is-active:hover .menu-link {
     background-color: var(--color-primary-100, #ede9fe);
-    color: var(--color-primary-700, #6d28d9);
+    color: inherit;
 }
 
 /* Название карточки не является ссылкой: клик по «#» прокручивал
