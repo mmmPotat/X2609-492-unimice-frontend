@@ -103,16 +103,14 @@ form.unimice-events-filter .grid.grid-cols-12 > [class*="xl:col-span-3"] {
     gap: 0.5rem;
 }
 
-/* Кликабельна должна быть вся вкладка: ссылка растянута на весь
-   пункт меню отрицательными margin (li задаёт размер паддингом,
-   ховер подсвечивает тот же блок, что и кликается) */
+/* Кликабельна должна быть вся вкладка: padding и ховер — на ссылке,
+   li её обхватывает (одна область и для hover, и для клика) */
 .layout-menu-horizontal .menu-item {
-    padding: 0.625rem 1rem;
+    padding: 0;
 }
 
 .layout-menu-horizontal .menu-item .menu-link {
     display: block;
-    margin: -0.625rem -1rem;
     padding: 0.625rem 1rem;
     border-radius: 0.5rem;
     transition: background-color 0.15s ease, color 0.15s ease;
