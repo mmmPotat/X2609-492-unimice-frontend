@@ -125,10 +125,22 @@ form.unimice-events-filter .grid.grid-cols-12 > [class*="xl:col-span-3"] {
 /* Активный пункт — только чёрточка снизу: без заливки, без смены цвета
    текста и без скруглений (иначе по углам проступают арки фона) */
 .layout-menu-horizontal .menu-item._is-active {
+    position: relative;
     background-color: transparent;
     color: inherit;
     border-radius: 0;
-    box-shadow: inset 0 -2px 0 0 var(--color-primary-500, #8b5cf6);
+}
+
+/* Чёрточка через псевдоэлемент: перекрывает и нижнюю границу панели меню,
+   иначе рядом с нашей линией видна вторая (серая) линия */
+.layout-menu-horizontal .menu-item._is-active::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background-color: var(--color-primary-500, #8b5cf6);
 }
 
 /* Заливка активного пункта живёт на самой ссылке в теме MoonShine —
