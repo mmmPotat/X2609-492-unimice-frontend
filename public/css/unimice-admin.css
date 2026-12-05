@@ -113,6 +113,7 @@ form.unimice-events-filter .grid.grid-cols-12 > [class*="xl:col-span-3"] {
     display: block;
     padding: 0.625rem 1rem;
     border-radius: 0.5rem;
+    white-space: nowrap;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
