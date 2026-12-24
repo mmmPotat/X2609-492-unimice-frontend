@@ -26,9 +26,10 @@ final class UserDto extends Data
         public readonly ?string $post,
         public readonly ?string $phone,
         public readonly ?string $createdAt,
-        public readonly ?RoleDto $role,
-        public readonly ?GroupDto $group,
-        public readonly ?ClientDto $client,
+        public readonly ?RoleDto $role = null,
+        public readonly ?GroupDto $group = null,
+        public readonly ?ClientDto $client = null,
         public readonly ?string $chiefName = null,
+        public readonly ?LegalEntityRefDto $legalEntity = null,
     ) {}
 }

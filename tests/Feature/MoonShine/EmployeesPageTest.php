@@ -196,6 +196,143 @@ final class EmployeesPageTest extends TestCase
         $response->assertSee('Сохранить');
     }
 
+    public function test_employees_page_rows_link_to_employee_page(): void
+    {
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 'jwt-abc']),
+            '*/users*' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'items' => [$this->fakeUser(42, 'Иванова Анна Петровна')],
+                    'total' => 1,
+                ],
+            ]),
+        ]);
+
+        $response = $this
+            ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
+            ->get('/admin/page/employees');
+
+        $response->assertOk();
+        // у строки есть ссылка на карточку сотрудника
+        $response->assertSee('employee?id=42');
+    }
+
+    public function test_employee_page_renders_cards_and_clients(): void
+    {
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 'jwt-abc']),
+            '*/users/42' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'user' => [
+                        'id' => 42,
+                        'email' => 'ivanova@test.com',
+                        'fullName' => 'Иванова Анна Петровна',
+                        'post' => 'Аналитик',
+                        'phone' => '89990001122',
+                        'createdAt' => '2026-03-20',
+                        'role' => ['id' => 2, 'name' => 'Менеджер', 'nameEn' => 'Manager'],
+                        'group' => ['id' => 20, 'name' => 'Аналитики', 'nameEn' => null],
+                        'client' => ['id' => 5, 'name' => 'ООО «Тест»', 'nameEn' => null],
+                        'chief' => ['id' => 2, 'fullName' => 'Петров Пётр Петрович'],
+                        'legalEntity' => [
+                            'id' => 5,
+                            'name' => 'ООО «Ракета»',
+                            'name_en' => 'Rocket',
+                            'inn' => '6661060352',
+                            'kpp' => '667101001',
+                        ],
+                    ],
+                ],
+            ]),
+            '*/users/42/clients' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'items' => [
+                        [
+                            'id' => 23,
+                            'name' => 'Тестовый клиент',
+                            'nameEn' => null,
+                            'type' => 'client',
+                            'typeLabel' => 'Клиент',
+                            'requestEmail' => null,
+                            'createdAt' => '2026-03-20',
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+
+        $response = $this
+            ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
+            ->get('/admin/page/employee?id=42');
+
+        $response->assertOk();
+        $response->assertSee('Иванова Анна Петровна');
+        $response->assertSee('89990001122');
+        $response->assertSee('ivanova@test.com');
+        $response->assertSee('Петров Пётр Петрович');
+        $response->assertSee('20.03.2026'); // createdAt
+        $response->assertSee('ООО «Ракета»');
+        $response->assertSee('6661060352');
+        $response->assertSee('Закреплённые клиенты (1)');
+        $response->assertSee('Тестовый клиент');
+        $response->assertSee('К списку сотрудников');
+    }
+
+    public function test_employee_page_404_for_missing_employee(): void
+    {
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 'jwt-abc']),
+            '*/users/99' => Http::response([
+                'status' => 'error',
+                'message' => 'Not found',
+            ], 404),
+        ]);
+
+        $this
+            ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
+            ->get('/admin/page/employee?id=99')
+            ->assertNotFound();
+    }
+
+    public function test_employee_page_without_id_shows_warning(): void
+    {
+        $response = $this
+            ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
+            ->get('/admin/page/employee');
+
+        $response->assertOk();
+        $response->assertSee('Откройте сотрудника из списка сотрудников');
+    }
+
+    public function test_employee_page_survives_clients_failure(): void
+    {
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 'jwt-abc']),
+            '*/users/42' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'user' => $this->fakeUser(42, 'Иванова Анна Петровна'),
+                ],
+            ]),
+            '*/users/42/clients' => Http::response([
+                'status' => 'error',
+                'message' => 'Internal server error',
+            ], 500),
+        ]);
+
+        $response = $this
+            ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
+            ->get('/admin/page/employee?id=42');
+
+        // карточка цела, ошибка показана текстом, а не экраном 500
+        $response->assertOk();
+        $response->assertSee('Иванова Анна Петровна');
+        $response->assertSee('Не удалось загрузить клиентов');
+    }
+
     public function test_company_page_renders_client_and_legal_entities(): void
     {
         Http::fake([

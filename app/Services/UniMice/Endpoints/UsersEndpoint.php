@@ -7,6 +7,7 @@ namespace App\Services\UniMice\Endpoints;
 use App\Services\UniMice\ApiResponse;
 use App\Services\UniMice\Dto\ClientDto;
 use App\Services\UniMice\Dto\GroupDto;
+use App\Services\UniMice\Dto\LegalEntityRefDto;
 use App\Services\UniMice\Dto\MeDto;
 use App\Services\UniMice\Dto\RoleDto;
 use App\Services\UniMice\Dto\UserDto;
@@ -46,6 +47,31 @@ final class UsersEndpoint
         }
 
         return $this->meFromArray($user);
+    }
+
+    /**
+     * Один сотрудник (GET /users/{id}). Ответ — data.user или сам data,
+     * полный набор полей (chief, legalEntity, post, phone).
+     *
+     * @throws UniMiceApiException
+     */
+    public function get(int $id): UserDto
+    {
+        $response = ApiResponse::fromHttp(
+            $this->client->request('GET', "/users/{$id}"),
+        );
+
+        if (($exception = $response->toException()) !== null) {
+            throw $exception;
+        }
+
+        $user = is_array($response->data) ? ($response->data['user'] ?? $response->data) : null;
+
+        if (! is_array($user) || ! isset($user['id'])) {
+            throw new UniMiceApiException('Пустой ответ API при загрузке сотрудника', 0);
+        }
+
+        return $this->userFromArray($user);
     }
 
     /**
@@ -168,6 +194,43 @@ final class UsersEndpoint
             items: UserDto::collect($this->withChiefNames($items), DataCollection::class),
             total: $total,
         );
+    }
+
+    /**
+     * Сборка DTO сотрудника: chief — полный вложенный пользователь,
+     * берём только ФИО; legalEntity приходит snake_case — маппим вручную.
+     *
+     * @param  array<array-key, mixed>  $user
+     */
+    private function userFromArray(array $user): UserDto
+    {
+        $chiefName = null;
+
+        if (is_array($user['chief'] ?? null)) {
+            $chiefName = isset($user['chief']['fullName']) ? (string) $user['chief']['fullName'] : null;
+            unset($user['chief']);
+        }
+
+        $legalEntity = null;
+
+        if (is_array($user['legalEntity'] ?? null)) {
+            $le = $user['legalEntity'];
+
+            $legalEntity = new LegalEntityRefDto(
+                id: isset($le['id']) ? (int) $le['id'] : null,
+                name: isset($le['name']) ? (string) $le['name'] : null,
+                inn: isset($le['inn']) ? (string) $le['inn'] : null,
+                kpp: isset($le['kpp']) ? (string) $le['kpp'] : null,
+            );
+
+            unset($user['legalEntity']);
+        }
+
+        return UserDto::from([
+            ...$user,
+            'chiefName' => $chiefName,
+            'legalEntity' => $legalEntity,
+        ]);
     }
 
     /**

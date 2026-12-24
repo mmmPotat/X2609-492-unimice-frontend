@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\MoonShine\Pages\CompanyPage;
+use App\MoonShine\Pages\EmployeePage;
 use App\MoonShine\Pages\EmployeesPage;
 use App\MoonShine\Pages\EventCreatePage;
 use App\MoonShine\Pages\EventDetailPage;
@@ -31,6 +32,7 @@ class MoonShineServiceProvider extends ServiceProvider
                 EventDetailPage::class,
                 EventCreatePage::class,
                 EmployeesPage::class,
+                EmployeePage::class,
                 ProfilePage::class,
                 CompanyPage::class,
                 VenuesPage::class,

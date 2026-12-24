@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\MoonShine\Pages;
 
+use App\MoonShine\Fields\RowLink;
+use App\MoonShine\Support\ClickableRows;
 use App\MoonShine\Support\PagePaginator;
 use App\Services\UniMice\Dto\UsersResultDto;
 use App\Services\UniMice\Endpoints\UsersEndpoint;
@@ -69,6 +71,7 @@ final class EmployeesPage extends Page
 
         foreach ($result->items as $user) {
             $rows[] = [
+                'detailUrl' => url('/admin/page/'.EmployeePage::URI).'?'.http_build_query(['id' => $user->id]),
                 'fullName' => $user->fullName,
                 'post' => $user->post ?: '—',
                 'role' => $user->role?->name ?? '—',
@@ -91,17 +94,21 @@ final class EmployeesPage extends Page
                 ->fill(['query' => $query])
                 ->submit('Найти'),
 
-            TableBuilder::make()
-                ->items($rows)
-                ->fields([
-                    Text::make('ФИО', 'fullName'),
-                    Text::make('Должность', 'post'),
-                    Text::make('Роль', 'role'),
-                    Text::make('Отдел', 'group'),
-                    Text::make('Руководитель', 'chiefName'),
-                    Text::make('Телефон', 'phone'),
-                    Text::make('Email', 'email'),
-                ]),
+            // вся строка кликабельна: RowLink растянута на tr через CSS
+            // (ClickableRows), без собственного JS
+            ClickableRows::apply(
+                TableBuilder::make()
+                    ->items($rows)
+                    ->fields([
+                        RowLink::make('ФИО', 'fullName'),
+                        Text::make('Должность', 'post'),
+                        Text::make('Роль', 'role'),
+                        Text::make('Отдел', 'group'),
+                        Text::make('Руководитель', 'chiefName'),
+                        Text::make('Телефон', 'phone'),
+                        Text::make('Email', 'email'),
+                    ])
+            ),
 
             PaginatorComponent::make(
                 PagePaginator::laravelPaginator($rows, $result->total, $perPage, $page),
