@@ -108,13 +108,15 @@ final class VenuesPage extends Page
                 $values['Избранное'] = '♥ в избранном';
             }
 
+            $venueUrl = url('/admin/page/'.VenuePage::URI).'?'.http_build_query(['id' => $supplier->id]);
+
             $cards[] = Column::make([
                 Card::make(
                     title: $supplier->name,
-                    url: url('/admin/page/'.VenuePage::URI).'?'.http_build_query(['id' => $supplier->id]),
+                    url: $venueUrl,
                     values: $values,
                     subtitle: $supplier->type?->name,
-                ),
+                )->actions(fn () => ActionButton::make('Подробнее', $venueUrl)),
             ], colSpan: 4, adaptiveColSpan: 12);
         }
 

@@ -178,6 +178,7 @@ final class VenuesPageTest extends TestCase
         $response->assertOk();
         // заголовок карточки ведёт на страницу площадки
         $response->assertSee('venue?id=26');
+        $response->assertSee('Подробнее');
         $response->assertDontSee('href="#"');
     }
 
