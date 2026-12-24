@@ -64,6 +64,9 @@ final class VenuesPageTest extends TestCase
         $response->assertSee('card card-category');
         $response->assertSee('col-span-4');
 
+        // кнопка избранного (площадка не в избранном — пустое сердечко)
+        $response->assertSee('♡ В избранное', escape: false);
+
         // по умолчанию запрос уходит со всеми типами-площадками и limit 12
         Http::assertSent(static function ($request) {
             return ($request->data()['typeIds'] ?? null) === '[1,2,3,4,5,6,7,8,9,10,11,12,13,14]'
@@ -236,6 +239,8 @@ final class VenuesPageTest extends TestCase
         // x-data экранирует слеши, ищем по uuid
         $response->assertSee('uuid-main-1');
         $response->assertSee('uuid-second-2');
+        // площадка не в избранном — кнопка предлагает добавить
+        $response->assertSee('♡ В избранное', escape: false);
         // залы: площадь и вместимость из additionalData
         $response->assertSee('Зал ресторана');
         $response->assertSee('100');
@@ -246,6 +251,29 @@ final class VenuesPageTest extends TestCase
         // статус заказчик просил не выводить
         $response->assertDontSee('Активен');
         $response->assertSee('К каталогу площадок');
+    }
+
+    public function test_venue_page_shows_filled_heart_for_favorite(): void
+    {
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 'jwt-abc']),
+            '*/suppliers/26' => Http::response([
+                'status' => 'success',
+                'data' => array_merge($this->fakeSupplier(), ['isFavorite' => true]),
+            ]),
+            '*/suppliers/26/amenities' => Http::response([
+                'status' => 'success',
+                'data' => ['items' => [], 'total' => 0],
+            ]),
+        ]);
+
+        $response = $this
+            ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
+            ->get('/admin/page/venue?id=26');
+
+        $response->assertOk();
+        $response->assertSee('♥ В избранном', escape: false);
+        $response->assertSee('value="remove"', escape: false); // кнопка уберёт из избранного
     }
 
     public function test_venue_page_404_for_missing_venue(): void

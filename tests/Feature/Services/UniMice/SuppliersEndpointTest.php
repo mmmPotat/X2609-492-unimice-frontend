@@ -123,4 +123,32 @@ final class SuppliersEndpointTest extends TestCase
         $this->assertSame('image/jpeg', $response->header('Content-Type'));
         $this->assertSame("\xFF\xD8\xFF\xE0jpeg-data", $response->body());
     }
+
+    public function test_add_to_favorites_posts_ids(): void
+    {
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 'jwt-abc']),
+            '*/suppliers/favorites' => Http::response(['status' => 'success', 'data' => null], 201),
+        ]);
+
+        (new SuppliersEndpoint(new UniMiceClient))->addToFavorites([26, 27]);
+
+        Http::assertSent(static fn ($request) => $request->method() === 'POST'
+            && str_ends_with($request->url(), '/suppliers/favorites')
+            && $request['supplierIds'] === [26, 27]);
+    }
+
+    public function test_remove_from_favorites_deletes_ids(): void
+    {
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 'jwt-abc']),
+            '*/suppliers/favorites' => Http::response(['status' => 'success', 'data' => null]),
+        ]);
+
+        (new SuppliersEndpoint(new UniMiceClient))->removeFromFavorites([26]);
+
+        Http::assertSent(static fn ($request) => $request->method() === 'DELETE'
+            && str_ends_with($request->url(), '/suppliers/favorites')
+            && $request['supplierIds'] === [26]);
+    }
 }

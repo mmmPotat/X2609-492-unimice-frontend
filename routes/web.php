@@ -6,7 +6,9 @@ use App\Http\Controllers\Admin\EventsExportController;
 use App\Http\Controllers\Admin\EventWizardController;
 use App\Http\Controllers\Admin\PhotoProxyController;
 use App\Http\Controllers\Admin\ProfileUpdateController;
+use App\Http\Controllers\Admin\VenueFavoriteController;
 use Illuminate\Support\Facades\Route;
+use MoonShine\Laravel\Http\Middleware\Authenticate as MoonShineAuthenticate;
 
 Route::get('/', function () {
     return redirect('/admin');
@@ -52,3 +54,8 @@ Route::get('/admin/photos/{uuid}', PhotoProxyController::class)
     ->middleware('moonshine')
     ->where('uuid', '[A-Za-z0-9-]{10,64}')
     ->name('admin.photos');
+
+// избранное площадок (см. VenueFavoriteController)
+Route::post('/admin/venues/favorite', VenueFavoriteController::class)
+    ->middleware(['moonshine', MoonShineAuthenticate::class])
+    ->name('admin.venues.favorite');

@@ -183,4 +183,40 @@ final class SuppliersEndpoint
             throw $exception;
         }
     }
+
+    /**
+     * Добавить площадки в избранное (POST /suppliers/favorites).
+     *
+     * @param  list<int>  $ids
+     *
+     * @throws UniMiceApiException
+     */
+    public function addToFavorites(array $ids): void
+    {
+        $response = ApiResponse::fromHttp(
+            $this->client->request('POST', '/suppliers/favorites', [], ['supplierIds' => $ids]),
+        );
+
+        if (($exception = $response->toException()) !== null) {
+            throw $exception;
+        }
+    }
+
+    /**
+     * Убрать площадки из избранного (DELETE /suppliers/favorites).
+     *
+     * @param  list<int>  $ids
+     *
+     * @throws UniMiceApiException
+     */
+    public function removeFromFavorites(array $ids): void
+    {
+        $response = ApiResponse::fromHttp(
+            $this->client->request('DELETE', '/suppliers/favorites', [], ['supplierIds' => $ids]),
+        );
+
+        if (($exception = $response->toException()) !== null) {
+            throw $exception;
+        }
+    }
 }

@@ -202,3 +202,16 @@ form.unimice-events-filter .grid.grid-cols-12 > [class*="xl:col-span-3"] {
     position: absolute;
     inset: 0;
 }
+
+/* Кнопка избранного под карточкой площадки: компактная, в один ряд
+   с низом карточки, не тянет на себя внимание */
+.venue-fav-form {
+    margin-top: 0.5rem;
+}
+
+.venue-fav-form button[type="submit"] {
+    width: 100%;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.8rem;
+    line-height: 1.2;
+}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\MoonShine\Pages;
 
+use App\MoonShine\Support\FavoriteForm;
 use App\MoonShine\Support\PagePaginator;
 use App\Services\UniMice\Dto\SuppliersResultDto;
 use App\Services\UniMice\Dto\SupplierTypeDto;
@@ -104,10 +105,6 @@ final class VenuesPage extends Page
                 'Звёзды' => $supplier->stars !== null ? str_repeat('★', $supplier->stars) : 'без звёзд',
             ];
 
-            if ($supplier->isFavorite) {
-                $values['Избранное'] = '♥ в избранном';
-            }
-
             $venueUrl = url('/admin/page/'.VenuePage::URI).'?'.http_build_query(['id' => $supplier->id]);
 
             $cards[] = Column::make([
@@ -117,6 +114,7 @@ final class VenuesPage extends Page
                     values: $values,
                     subtitle: $supplier->type?->name,
                 ),
+                FavoriteForm::make($supplier),
             ], colSpan: 4, adaptiveColSpan: 12)
                 // класс для CSS: ссылка растянута на всю карточку
                 ->customAttributes(['class' => 'venue-card']);

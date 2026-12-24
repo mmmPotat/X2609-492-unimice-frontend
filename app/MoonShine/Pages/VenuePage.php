@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\MoonShine\Pages;
 
+use App\MoonShine\Support\FavoriteForm;
 use App\Services\UniMice\Dto\PhotoDto;
 use App\Services\UniMice\Dto\SupplierDto;
 use App\Services\UniMice\Endpoints\SuppliersEndpoint;
@@ -110,6 +111,7 @@ final class VenuePage extends Page
                         'Тип' => $venue->type?->name ?? '—',
                         'Звёзды' => $venue->stars !== null ? str_repeat('★', $venue->stars) : 'без звёзд',
                     ]),
+                    FavoriteForm::make($venue),
                 ])->columnSpan(4),
             ]),
 
