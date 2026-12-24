@@ -15,43 +15,43 @@ Route::get('/', function () {
 });
 
 Route::post('/admin/event-create', EventCreateController::class)
-    ->middleware('moonshine')
+    ->middleware(['moonshine', MoonShineAuthenticate::class])
     ->name('admin.event-create');
 
 Route::get('/admin/event-create/cities', CitySearchController::class)
-    ->middleware('moonshine')
+    ->middleware(['moonshine', MoonShineAuthenticate::class])
     ->name('admin.event-create.cities');
 
 // шаги мастера создания заявки (площадка/зал/питание/доп. услуги)
 Route::post('/admin/event-wizard/supplier', [EventWizardController::class, 'selectSupplier'])
-    ->middleware('moonshine')->name('admin.event-wizard.supplier');
+    ->middleware(['moonshine', MoonShineAuthenticate::class])->name('admin.event-wizard.supplier');
 Route::post('/admin/event-wizard/request', [EventWizardController::class, 'requestSupplier'])
-    ->middleware('moonshine')->name('admin.event-wizard.request');
+    ->middleware(['moonshine', MoonShineAuthenticate::class])->name('admin.event-wizard.request');
 Route::post('/admin/event-wizard/hall', [EventWizardController::class, 'addHall'])
-    ->middleware('moonshine')->name('admin.event-wizard.hall');
+    ->middleware(['moonshine', MoonShineAuthenticate::class])->name('admin.event-wizard.hall');
 Route::post('/admin/event-wizard/meal', [EventWizardController::class, 'addMeal'])
-    ->middleware('moonshine')->name('admin.event-wizard.meal');
+    ->middleware(['moonshine', MoonShineAuthenticate::class])->name('admin.event-wizard.meal');
 Route::post('/admin/event-wizard/extra', [EventWizardController::class, 'addExtra'])
-    ->middleware('moonshine')->name('admin.event-wizard.extra');
+    ->middleware(['moonshine', MoonShineAuthenticate::class])->name('admin.event-wizard.extra');
 Route::post('/admin/event-wizard/amenity-delete', [EventWizardController::class, 'deleteAmenity'])
-    ->middleware('moonshine')->name('admin.event-wizard.amenity-delete');
+    ->middleware(['moonshine', MoonShineAuthenticate::class])->name('admin.event-wizard.amenity-delete');
 
 // тот же поиск городов для фильтра списка заявок
 Route::get('/admin/cities/search', CitySearchController::class)
-    ->middleware('moonshine')
+    ->middleware(['moonshine', MoonShineAuthenticate::class])
     ->name('admin.cities.search');
 
 Route::get('/admin/events/export', EventsExportController::class)
-    ->middleware('moonshine')
+    ->middleware(['moonshine', MoonShineAuthenticate::class])
     ->name('admin.events.export');
 
 Route::post('/admin/profile-update', ProfileUpdateController::class)
-    ->middleware('moonshine')
+    ->middleware(['moonshine', MoonShineAuthenticate::class])
     ->name('admin.profile-update');
 
 // прокси фото платформы (см. PhotoProxyController)
 Route::get('/admin/photos/{uuid}', PhotoProxyController::class)
-    ->middleware('moonshine')
+    ->middleware(['moonshine', MoonShineAuthenticate::class])
     ->where('uuid', '[A-Za-z0-9-]{10,64}')
     ->name('admin.photos');
 
