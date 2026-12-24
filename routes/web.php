@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\CitySearchController;
 use App\Http\Controllers\Admin\EventCreateController;
 use App\Http\Controllers\Admin\EventsExportController;
 use App\Http\Controllers\Admin\EventWizardController;
+use App\Http\Controllers\Admin\PhotoProxyController;
 use App\Http\Controllers\Admin\ProfileUpdateController;
 use Illuminate\Support\Facades\Route;
 
@@ -45,3 +46,9 @@ Route::get('/admin/events/export', EventsExportController::class)
 Route::post('/admin/profile-update', ProfileUpdateController::class)
     ->middleware('moonshine')
     ->name('admin.profile-update');
+
+// прокси фото платформы (см. PhotoProxyController)
+Route::get('/admin/photos/{uuid}', PhotoProxyController::class)
+    ->middleware('moonshine')
+    ->where('uuid', '[A-Za-z0-9-]{10,64}')
+    ->name('admin.photos');

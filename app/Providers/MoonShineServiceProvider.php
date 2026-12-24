@@ -11,6 +11,7 @@ use App\MoonShine\Pages\EventCreatePage;
 use App\MoonShine\Pages\EventDetailPage;
 use App\MoonShine\Pages\EventsPage;
 use App\MoonShine\Pages\ProfilePage;
+use App\MoonShine\Pages\VenuePage;
 use App\MoonShine\Pages\VenuesPage;
 use Illuminate\Support\ServiceProvider;
 use MoonShine\Contracts\Core\DependencyInjection\CoreContract;
@@ -36,6 +37,7 @@ class MoonShineServiceProvider extends ServiceProvider
                 ProfilePage::class,
                 CompanyPage::class,
                 VenuesPage::class,
+                VenuePage::class,
                 ...$core->getConfig()->getPages(),
             ]);
     }

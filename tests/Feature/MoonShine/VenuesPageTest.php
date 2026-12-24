@@ -155,12 +155,154 @@ final class VenuesPageTest extends TestCase
         $response->assertSee('limit=12');
     }
 
+    public function test_venues_cards_link_to_venue_page(): void
+    {
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 'jwt-abc']),
+            '*/suppliers/types' => Http::response([
+                'status' => 'success',
+                'data' => ['items' => [
+                    ['id' => 1, 'name' => 'Отель', 'nameEn' => 'Hotel', 'description' => null],
+                ]],
+            ]),
+            '*/suppliers*' => Http::response([
+                'status' => 'success',
+                'data' => ['items' => [$this->fakeSupplier()], 'total' => 1],
+            ]),
+        ]);
+
+        $response = $this
+            ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
+            ->get('/admin/page/venues');
+
+        $response->assertOk();
+        // заголовок карточки ведёт на страницу площадки
+        $response->assertSee('venue?id=26');
+        $response->assertDontSee('href="#"');
+    }
+
+    public function test_venue_page_renders_photos_halls_and_services(): void
+    {
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 'jwt-abc']),
+            '*/suppliers/26/amenities' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'items' => [
+                        [
+                            'id' => 5911,
+                            'name' => 'Зал ресторана',
+                            'category' => ['id' => 9, 'name' => 'Зал площадки'],
+                            'additionalData' => ['size' => 100, 'capacity' => 100],
+                        ],
+                        [
+                            'id' => 5912,
+                            'name' => 'Проектор',
+                            'category' => ['id' => 11, 'name' => 'Оборудование'],
+                            'additionalData' => [],
+                        ],
+                        [
+                            'id' => 5913,
+                            'name' => 'Фуршет',
+                            'category' => ['id' => 14, 'name' => 'Питание'], // не зал и не услуга площадки
+                            'additionalData' => [],
+                        ],
+                    ],
+                    'total' => 3,
+                ],
+            ]),
+            '*/suppliers/26' => Http::response([
+                'status' => 'success',
+                'data' => $this->fakeSupplier([
+                    'photos' => [
+                        ['id' => 1, 'name' => 'главный', 'uuid' => 'uuid-main-1', 'url' => 'https://x/y', 'isMain' => true, 'createdAt' => null],
+                        ['id' => 2, 'name' => 'фасад', 'uuid' => 'uuid-second-2', 'url' => 'https://x/z', 'isMain' => false, 'createdAt' => null],
+                    ],
+                ]),
+            ]),
+        ]);
+
+        $response = $this
+            ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
+            ->get('/admin/page/venue?id=26');
+
+        $response->assertOk();
+        $response->assertSee('Гранд-отель «Урал» · Отель · ★★★★★');
+        $response->assertSee('Пятизвёздочный отель в центре.'); // описание
+        $response->assertSee('ул. Ленина, 1');
+        // фото через прокси админки, главное — первым
+        // x-data экранирует слеши, ищем по uuid
+        $response->assertSee('uuid-main-1');
+        $response->assertSee('uuid-second-2');
+        // залы: площадь и вместимость из additionalData
+        $response->assertSee('Зал ресторана');
+        $response->assertSee('100');
+        // услуги категории 11 — есть, питание (14) — не выводим
+        $response->assertSee('Оборудование и услуги');
+        $response->assertSee('Проектор');
+        $response->assertDontSee('Фуршет');
+        // статус заказчик просил не выводить
+        $response->assertDontSee('Активен');
+        $response->assertSee('К каталогу площадок');
+    }
+
+    public function test_venue_page_404_for_missing_venue(): void
+    {
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 'jwt-abc']),
+            '*/suppliers/99' => Http::response([
+                'status' => 'error',
+                'message' => 'Not found',
+            ], 404),
+        ]);
+
+        $this
+            ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
+            ->get('/admin/page/venue?id=99')
+            ->assertNotFound();
+    }
+
+    public function test_venue_page_without_id_shows_warning(): void
+    {
+        $response = $this
+            ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
+            ->get('/admin/page/venue');
+
+        $response->assertOk();
+        $response->assertSee('Откройте площадку из каталога площадок');
+    }
+
+    public function test_venue_page_survives_amenities_failure(): void
+    {
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 'jwt-abc']),
+            '*/suppliers/26/amenities' => Http::response([
+                'status' => 'error',
+                'message' => 'Internal server error',
+            ], 500),
+            '*/suppliers/26' => Http::response([
+                'status' => 'success',
+                'data' => $this->fakeSupplier(),
+            ]),
+        ]);
+
+        $response = $this
+            ->actingAs(MoonshineUser::factory()->create(), 'moonshine')
+            ->get('/admin/page/venue?id=26');
+
+        // карточка цела, ошибка услуг показана текстом
+        $response->assertOk();
+        $response->assertSee('Гранд-отель «Урал»');
+        $response->assertSee('Не удалось загрузить залы и услуги');
+    }
+
     /**
+     * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
      */
-    private function fakeSupplier(): array
+    private function fakeSupplier(array $overrides = []): array
     {
-        return [
+        return array_merge([
             'id' => 26,
             'name' => 'Гранд-отель «Урал»',
             'nameEn' => null,
@@ -179,6 +321,6 @@ final class VenuesPageTest extends TestCase
             'photos' => null,
             'deletedAt' => null,
             'isFavorite' => false,
-        ];
+        ], $overrides);
     }
 }

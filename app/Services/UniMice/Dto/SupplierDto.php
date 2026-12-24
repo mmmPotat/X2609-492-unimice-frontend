@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\UniMice\Dto;
 
 use Spatie\LaravelData\Data;
+use Spatie\LaravelData\DataCollection;
 
 /**
  * Поставщик платформы. В каталоге площадок — это площадка
@@ -23,5 +24,7 @@ final class SupplierDto extends Data
         public readonly ?SupplierStatusDto $status,
         public readonly ?int $stars,
         public readonly bool $isFavorite,
+        /** @var DataCollection<int, PhotoDto>|null */
+        public readonly ?DataCollection $photos = null,
     ) {}
 }

@@ -111,7 +111,7 @@ final class VenuesPage extends Page
             $cards[] = Column::make([
                 Card::make(
                     title: $supplier->name,
-                    url: '#',
+                    url: url('/admin/page/'.VenuePage::URI).'?'.http_build_query(['id' => $supplier->id]),
                     values: $values,
                     subtitle: $supplier->type?->name,
                 ),

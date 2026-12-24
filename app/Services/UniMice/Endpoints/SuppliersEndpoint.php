@@ -10,6 +10,7 @@ use App\Services\UniMice\Dto\SuppliersResultDto;
 use App\Services\UniMice\Dto\SupplierTypeDto;
 use App\Services\UniMice\UniMiceApiException;
 use App\Services\UniMice\UniMiceClient;
+use Illuminate\Http\Client\Response;
 use Spatie\LaravelData\DataCollection;
 
 /**
@@ -87,6 +88,36 @@ final class SuppliersEndpoint
             items: SupplierDto::collect($items, DataCollection::class),
             total: $total,
         );
+    }
+
+    /**
+     * Одна площадка (GET /suppliers/{id}). В ответе поля площадки
+     * плоско в data + photos[] (у списка их нет — там null).
+     *
+     * @throws UniMiceApiException
+     */
+    public function get(int $id): SupplierDto
+    {
+        $response = ApiResponse::fromHttp(
+            $this->client->request('GET', '/suppliers/'.$id),
+        );
+
+        if (($exception = $response->toException()) !== null) {
+            throw $exception;
+        }
+
+        $data = is_array($response->data) ? $response->data : [];
+
+        return SupplierDto::from($data);
+    }
+
+    /**
+     * Бинарный контент фото (GET /photos/{uuid}/content). Ответ не JSON,
+     * поэтому без ApiResponse — сырой HTTP-ответ отдаёт прокси-контроллер.
+     */
+    public function photoContent(string $uuid): Response
+    {
+        return $this->client->request('GET', '/photos/'.$uuid.'/content');
     }
 
     /**
