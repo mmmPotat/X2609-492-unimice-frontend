@@ -116,8 +116,10 @@ final class VenuesPage extends Page
                     url: $venueUrl,
                     values: $values,
                     subtitle: $supplier->type?->name,
-                )->actions(fn () => ActionButton::make('Подробнее', $venueUrl)),
-            ], colSpan: 4, adaptiveColSpan: 12);
+                ),
+            ], colSpan: 4, adaptiveColSpan: 12)
+                // класс для CSS: ссылка растянута на всю карточку
+                ->customAttributes(['class' => 'venue-card']);
         }
 
         $components[] = Grid::make($cards, gap: 4);

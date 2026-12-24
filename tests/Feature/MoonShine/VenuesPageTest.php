@@ -178,7 +178,8 @@ final class VenuesPageTest extends TestCase
         $response->assertOk();
         // заголовок карточки ведёт на страницу площадки
         $response->assertSee('venue?id=26');
-        $response->assertSee('Подробнее');
+        // карточка целиком кликабельна (класс под CSS stretched-link)
+        $response->assertSee('venue-card');
         $response->assertDontSee('href="#"');
     }
 

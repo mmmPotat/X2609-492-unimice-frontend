@@ -177,3 +177,28 @@ form.unimice-events-filter .grid.grid-cols-12 > [class*="xl:col-span-3"] {
 .layout-footer {
     display: none;
 }
+
+/* Каталог площадок: карточка целиком — ссылка на страницу площадки.
+   Ссылка-заголовок растянута псевдоэлементом на всю карточку (CSS-only,
+   JS не нужен). Глобальный запрет pointer-events на заголовке карточки
+   здесь отменяем. */
+.venue-card .card {
+    position: relative;
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.venue-card .card:hover {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+    transform: translateY(-2px);
+}
+
+.venue-card .card .title a {
+    pointer-events: auto;
+    color: inherit;
+}
+
+.venue-card .card .title a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
