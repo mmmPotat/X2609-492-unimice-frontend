@@ -216,9 +216,9 @@ form.unimice-events-filter .grid.grid-cols-12 > [class*="xl:col-span-3"] {
     line-height: 1.2;
 }
 
-/* Верхнее меню: у активной вкладки две линии снизу — короткая
-   (li::after) портит вид, длинная (граница панели меню) остаётся.
-   Оставляем одну — длинную. */
-.menu--horizontal .menu-item._is-active::after {
+/* Верхнее меню: у активной вкладки две линии снизу — длинная
+   (li::after на всю ширину пункта) и короткая плашка по центру
+   (a::after, glow-эффект MoonShine). Оставляем длинную. */
+.menu--horizontal .menu-item._is-active > .menu-link::after {
     content: none;
 }
