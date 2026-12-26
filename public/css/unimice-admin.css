@@ -215,3 +215,10 @@ form.unimice-events-filter .grid.grid-cols-12 > [class*="xl:col-span-3"] {
     font-size: 0.8rem;
     line-height: 1.2;
 }
+
+/* Верхнее меню: у активной вкладки две линии снизу — короткая
+   (li::after) портит вид, длинная (граница панели меню) остаётся.
+   Оставляем одну — длинную. */
+.menu--horizontal .menu-item._is-active::after {
+    content: none;
+}
