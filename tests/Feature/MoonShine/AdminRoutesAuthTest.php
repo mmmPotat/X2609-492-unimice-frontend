@@ -36,6 +36,7 @@ final class AdminRoutesAuthTest extends TestCase
             ['GET', '/admin/cities/search'],
             ['GET', '/admin/events/export'],
             ['POST', '/admin/profile-update'],
+            ['POST', '/admin/profile-password'],
             ['GET', '/admin/photos/abc123def0'],
             ['POST', '/admin/venues/favorite'],
         ];

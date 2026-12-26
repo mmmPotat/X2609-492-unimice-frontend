@@ -131,6 +131,26 @@ final class UsersEndpoint
     }
 
     /**
+     * Смена пароля (POST /users/{id}/change-password). newPassword —
+     * объект-обёртка Password {value} по спецификации API.
+     *
+     * @throws UniMiceApiException
+     */
+    public function changePassword(int $userId, string $oldPassword, string $newPassword): void
+    {
+        $response = ApiResponse::fromHttp(
+            $this->client->request('POST', '/users/'.$userId.'/change-password', [], [
+                'oldPassword' => $oldPassword,
+                'newPassword' => ['value' => $newPassword],
+            ]),
+        );
+
+        if (($exception = $response->toException()) !== null) {
+            throw $exception;
+        }
+    }
+
+    /**
      * @param  array<array-key, mixed>  $user
      */
     private function meFromArray(array $user): MeDto

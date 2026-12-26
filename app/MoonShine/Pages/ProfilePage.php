@@ -20,6 +20,7 @@ use MoonShine\UI\Components\Layout\Column;
 use MoonShine\UI\Components\Layout\Flex;
 use MoonShine\UI\Components\Layout\Grid;
 use MoonShine\UI\Components\Modal;
+use MoonShine\UI\Fields\Password;
 use MoonShine\UI\Fields\Text;
 
 /**
@@ -69,15 +70,25 @@ final class ProfilePage extends Page
 
         $components[] = Flex::make([
             Heading::make('Данные пользователя', 4),
-            Modal::make(
-                title: 'Редактирование профиля',
-                outer: ActionButton::make('Редактировать')->class('btn-primary'),
-                components: [$this->editForm($me)],
-            )
-                ->name('profile-edit')
-                ->wide()
-                // Ошибки валидации после неудачного сохранения — открыть модалку повторно
-                ->open(session()->has('errors')),
+            Flex::make([
+                Modal::make(
+                    title: 'Смена пароля',
+                    outer: ActionButton::make('Сменить пароль')->secondary(),
+                    components: [$this->passwordForm()],
+                )
+                    ->name('profile-password')
+                    // Ошибки смены пароля — открыть именно эту модалку повторно
+                    ->open($this->hasPasswordErrors()),
+                Modal::make(
+                    title: 'Редактирование профиля',
+                    outer: ActionButton::make('Редактировать')->class('btn-primary'),
+                    components: [$this->editForm($me)],
+                )
+                    ->name('profile-edit')
+                    ->wide()
+                    // Ошибки редактирования — открыть эту модалку повторно
+                    ->open($this->hasProfileErrors()),
+            ]),
         ], justifyAlign: 'between');
 
         $components[] = Box::make([
@@ -111,6 +122,51 @@ final class ProfilePage extends Page
                 'phone' => old('phone', $me->phone),
             ])
             ->submit('Сохранить');
+    }
+
+    private function passwordForm(): FormBuilder
+    {
+        return FormBuilder::make()
+            ->action(route('admin.profile-password'))
+            ->method(FormMethod::POST)
+            ->fields([
+                Password::make('Текущий пароль', 'oldPassword')->required(),
+                Password::make('Новый пароль', 'newPassword')->required(),
+                Password::make('Повтор нового пароля', 'newPassword_confirmation')->required(),
+            ])
+            ->submit('Сменить пароль');
+    }
+
+    /** Есть ли ошибки полей редактирования профиля (для повторного открытия модалки). */
+    private function hasProfileErrors(): bool
+    {
+        return $this->hasAnyError(['firstName', 'lastName', 'middleName', 'post', 'phone']);
+    }
+
+    /** Есть ли ошибки полей смены пароля. */
+    private function hasPasswordErrors(): bool
+    {
+        return $this->hasAnyError(['oldPassword', 'newPassword']);
+    }
+
+    /**
+     * @param  list<string>  $keys
+     */
+    private function hasAnyError(array $keys): bool
+    {
+        $errors = session('errors');
+
+        if ($errors === null) {
+            return false;
+        }
+
+        foreach ($keys as $key) {
+            if ($errors->has($key)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

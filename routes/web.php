@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\EventCreateController;
 use App\Http\Controllers\Admin\EventsExportController;
 use App\Http\Controllers\Admin\EventWizardController;
 use App\Http\Controllers\Admin\PhotoProxyController;
+use App\Http\Controllers\Admin\ProfilePasswordController;
 use App\Http\Controllers\Admin\ProfileUpdateController;
 use App\Http\Controllers\Admin\VenueFavoriteController;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +49,10 @@ Route::get('/admin/events/export', EventsExportController::class)
 Route::post('/admin/profile-update', ProfileUpdateController::class)
     ->middleware(['moonshine', MoonShineAuthenticate::class])
     ->name('admin.profile-update');
+
+Route::post('/admin/profile-password', ProfilePasswordController::class)
+    ->middleware(['moonshine', MoonShineAuthenticate::class])
+    ->name('admin.profile-password');
 
 // прокси фото платформы (см. PhotoProxyController)
 Route::get('/admin/photos/{uuid}', PhotoProxyController::class)

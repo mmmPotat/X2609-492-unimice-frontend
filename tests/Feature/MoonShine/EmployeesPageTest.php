@@ -194,6 +194,12 @@ final class EmployeesPageTest extends TestCase
         $response->assertSee('Редактирование профиля');
         $response->assertSee('profile-edit');
         $response->assertSee('Сохранить');
+        // смена пароля — отдельная модалка с тремя полями
+        $response->assertSee('Сменить пароль');
+        $response->assertSee('profile-password');
+        $response->assertSee('Текущий пароль');
+        $response->assertSee('Новый пароль');
+        $response->assertSee('Повтор нового пароля');
     }
 
     public function test_employees_page_rows_link_to_employee_page(): void
