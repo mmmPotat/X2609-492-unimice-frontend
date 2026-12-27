@@ -15,6 +15,7 @@ use MoonShine\ColorManager\ColorManager;
 use MoonShine\ColorManager\Palettes\PurplePalette;
 use MoonShine\Contracts\ColorManager\ColorManagerContract;
 use MoonShine\Contracts\ColorManager\PaletteContract;
+use MoonShine\Laravel\Components\Layout\Profile;
 use MoonShine\Laravel\Layouts\AppLayout;
 use MoonShine\MenuManager\MenuItem;
 
@@ -36,6 +37,16 @@ final class MoonShineLayout extends AppLayout
             ...parent::assets(),
             Css::make(asset('css/unimice-admin.css')),
         ];
+    }
+
+    /**
+     * Аватар в шапке: загруженный пользователем, иначе нейтральная
+     * заглушка вместо стандартной луны MoonShine.
+     */
+    protected function getProfileComponent(): Profile
+    {
+        return parent::getProfileComponent()
+            ->avatarPlaceholder(asset('images/avatar-placeholder.svg'));
     }
 
     protected function menu(): array

@@ -163,8 +163,17 @@ form.unimice-events-filter .grid.grid-cols-12 > [class*="xl:col-span-3"] {
     text-decoration: none;
 }
 
+/* Логотип MoonShine слева не показываем — требование заказчика. */
 .layout-menu-horizontal .menu-logo {
-    padding: 0.5rem 1rem;
+    display: none;
+}
+
+/* Профиль в шапке страницы дублирует аватар из верхней панели —
+   оставляем только верхний (скрываем вместе с обёрткой-фрагментом,
+   чтобы она не занимала место в flex-строке). */
+.layout-navigation .profile,
+.layout-navigation *:has(> .profile) {
+    display: none;
 }
 
 .layout-menu-horizontal .menu-actions {
