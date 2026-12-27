@@ -117,8 +117,18 @@ form.unimice-events-filter .grid.grid-cols-12 > [class*="xl:col-span-3"] {
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+/* Пункт-выпадающее меню (System) — такие же отступы и высота,
+   как у обычных вкладок, иначе он ниже соседних пунктов. */
+.layout-menu-horizontal .menu-item > .menu-button {
+    padding: 0.625rem 1rem;
+    border-radius: 0.5rem;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
 /* При ховере — только мягкая подсветка фона, цвет текста не меняется */
-.layout-menu-horizontal .menu-item:hover .menu-link {
+.layout-menu-horizontal .menu-item:hover .menu-link,
+.layout-menu-horizontal .menu-item:hover > .menu-button {
     background-color: var(--color-primary-100, #ede9fe);
 }
 
